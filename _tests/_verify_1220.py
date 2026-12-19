@@ -110,6 +110,28 @@ async def part_friend(p):
     check(f"별빛 친구 화면 안 표시(rect {st['rect']['w']}x{st['rect']['h']})",
           st['rect']['w'] > 40 and st['rect']['h'] > 30 and st['rect']['left'] >= -5 and st['rect']['right'] <= st['vw'] + 5,
           json.dumps(st['rect']))
+    # 2026-12-20 슬림화: 머리 폭/높이 비율과 몸통 폭(모델 단위 · 전 0.74/0.70), 등 높이(탑승 좌석 계약 유지)
+    slim = await pg.evaluate("""() => {
+      const f = __museum.friend, V = f.root.position.constructor;
+      f.model.updateMatrixWorld(true); f.head.updateMatrix();
+      const box = (items) => { let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+        items.forEach(([o, M]) => { o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox;
+          for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+            const v = new V(x, y, z).applyMatrix4(M);
+            mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y), Math.min(mn[2], v.z)];
+            mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y), Math.max(mx[2], v.z)]; } });
+        return { w: mx[0] - mn[0], h: mx[1] - mn[1], d: mx[2] - mn[2], top: mx[1] };
+      };
+      const headItems = [];
+      f.head.traverse((o) => { if (o.isMesh && o.geometry) { o.updateMatrix(); headItems.push([o, f.head.matrix.clone().multiply(o.matrix)]); } });
+      const bodyItems = (f.body || []).map(o => { o.updateMatrix(); return [o, o.matrix.clone()]; });
+      const hb = box(headItems), bb = box(bodyItems);
+      return { headW: +hb.w.toFixed(3), headH: +hb.h.toFixed(3), headRatio: +(hb.w / hb.h).toFixed(2),
+        bodyW: +bb.w.toFixed(3), bodyH: +bb.h.toFixed(3), bodyTop: +bb.top.toFixed(3), bodyN: (f.body || []).length };
+    }""")
+    print("  slim:", json.dumps(slim), flush=True)
+    check(f"별빛 친구 슬림화 — 머리 폭 {slim['headW']}·높이 {slim['headH']} (비 {slim['headRatio']}) · 몸통 폭 {slim['bodyW']} (전 0.70)",
+          slim['headRatio'] <= 0.92 and slim['headW'] <= 0.60 and slim['bodyW'] <= 0.56 and slim['bodyN'] == 3, json.dumps(slim))
     # 날개 팔랑임·꼬리 살랑임
     anim = await pg.evaluate("""() => new Promise((res) => {
       const f = __museum.friend, out = { flap: [], tail: [], head: [] }; let i = 0;
@@ -136,10 +158,13 @@ async def part_friend(p):
     except Exception as e:
         print("  wait fly:", str(e)[:80], flush=True)
     fl = await pg.evaluate("""() => { const f = __museum.friend, fl = __museum.flight, a = __museum.avatar;
+      const backTopWorld = f.root.position.y + (f.backTop || 0.40) * f.model.scale.x;
+      const hipWorld = a.root.position.y + a.hipY;
       return { mounted: f.mounted, scale: +f.model.scale.x.toFixed(2), alt: +fl.alt.toFixed(2), mode: fl.state.mode,
-        avatarY: +(a.root.position.y).toFixed(2), pose: a.pose.gait != null, seam: +(fl.alt - f.root.position.y).toFixed(2) }; }""")
-    check(f"별빛 타기 탑승 — 탈것 크기·고도({fl['scale']}× · {fl['alt']}m)·은서 등에 착석",
-          fl['mounted'] and fl['scale'] >= 0.95 and fl['alt'] >= 2.2 and abs(fl['seam']) < 0.35, json.dumps(fl))
+        avatarY: +(a.root.position.y).toFixed(2), pose: a.pose.gait != null, seam: +(fl.alt - f.root.position.y).toFixed(2),
+        backTop: +backTopWorld.toFixed(2), hip: +hipWorld.toFixed(2), seatGap: +(hipWorld - backTopWorld).toFixed(2) }; }""")
+    check(f"별빛 타기 탑승 — 탈것 크기·고도({fl['scale']}× · {fl['alt']}m)·은서 등에 착석(엉덩이-등 간격 {fl['seatGap']}m)",
+          fl['mounted'] and fl['scale'] >= 0.95 and fl['alt'] >= 2.2 and abs(fl['seam']) < 0.35 and abs(fl['seatGap']) < 0.12, json.dumps(fl))
     await shot(pg, f"museum_{TAG}_{name}_friend_mounted.png")
     await pg.evaluate("() => __museum.land()")
     try:
@@ -187,6 +212,28 @@ async def part_wishes(p):
           and '두번째 소원 테스트' in gb['cards'][-1]['text'] and gb['cards'][-1]['no'] == '1',
           json.dumps(gb['cards'][:2] + gb['cards'][-1:], ensure_ascii=False)[:300])
     await shot(pg, f"museum_{TAG}_{name}_gembook_wishes.png")
+    # 2026-12-20: 소원 내역이 수집북 맨 아래(5대 관 목록 아래)·푸터 위에 있는지 + 스크롤
+    pos = await pg.evaluate("""() => {
+      const mbody = document.querySelector('#modal .modal-body');
+      const halls = [...document.querySelectorAll('.gembook .gb-hall')];
+      const hall = halls[halls.length - 1];
+      const w = document.querySelector('.gembook .gb-wishes'), foot = document.querySelector('.gembook .gb-foot');
+      const list = document.querySelector('.gembook .gw-list');
+      const r = (e) => e.getBoundingClientRect();
+      return { halls: halls.length, afterLastHall: !!(hall.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING),
+        beforeFoot: !!(w.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING),
+        hallBottom: Math.round(r(hall).bottom), wishesTop: Math.round(r(w).top), wishesBottom: Math.round(r(w).bottom), footTop: Math.round(r(foot).top),
+        bodyScrollH: mbody.scrollHeight, bodyClientH: mbody.clientHeight, bodyOverflow: getComputedStyle(mbody).overflowY,
+        listMaxH: getComputedStyle(list).maxHeight, listOverflow: getComputedStyle(list).overflowY };
+    }""")
+    check(f"소원 내역이 수집북 맨 밑 — 5대 관 목록 {pos['halls']}개 아래·푸터 위",
+          pos['halls'] == 5 and pos['afterLastHall'] and pos['beforeFoot'] and pos['hallBottom'] <= pos['wishesTop'] and pos['wishesBottom'] <= pos['footTop'],
+          json.dumps(pos))
+    check(f"수집북 모달 스크롤(본문 {pos['bodyClientH']}<{pos['bodyScrollH']} · 목록 max-height {pos['listMaxH']}/{pos['listOverflow']})",
+          pos['bodyOverflow'] in ('auto', 'scroll') and pos['bodyScrollH'] > pos['bodyClientH'] and pos['listMaxH'] != 'none' and pos['listOverflow'] in ('auto', 'scroll'), json.dumps(pos))
+    await pg.evaluate("() => { const b = document.querySelector('#modal .modal-body'); b.scrollTop = b.scrollHeight; }")
+    await pg.wait_for_timeout(400)
+    await shot(pg, f"museum_{TAG}_{name}_gembook_wishes_bottom.png")
     # 로컬 소원 합치기 + 같은 id 중복 제거 (시트로 POST 되지 않게 상태에 직접 추가)
     await pg.evaluate("""() => {
       const P = __museum.progress;
@@ -207,6 +254,26 @@ async def part_wishes(p):
           and '8' in gb2['first']['gems'] and gb2['sum'] == '소원 7번 · 바친 보석 53개',
           json.dumps(gb2, ensure_ascii=False)[:300])
     await shot(pg, f"museum_{TAG}_{name}_gembook_wishes_local.png")
+    # 소원이 많이 쌓였을 때: 목록 내부 스크롤(max-height 336px)로 편하게 내려서 볼 수 있다
+    await pg.evaluate("""() => {
+      const P = __museum.progress;
+      for (let i = 0; i < 14; i++) P.state.wishes.push({ id: 'wscroll' + i, text: '쌓인 소원 ' + (i + 1) + ' — 가족이 매일 건강하고 웃으며 지내게 해 주세요', gems: 5 + (i % 5), ts: Date.now() - (i + 1) * 60000 });
+      __museum.ui.close(); __museum.ui.showGemBook();
+    }""")
+    await pg.wait_for_timeout(500)
+    sc = await pg.evaluate("""() => {
+      const mbody = document.querySelector('#modal .modal-body'); const l = document.querySelector('.gembook .gw-list');
+      mbody.scrollTop = mbody.scrollHeight;
+      const lr = l.getBoundingClientRect(), mr = mbody.getBoundingClientRect();
+      return { n: l.children.length, scrollH: l.scrollHeight, clientH: l.clientHeight, canScroll: l.scrollHeight > l.clientHeight + 4,
+        inView: lr.top < mr.bottom && lr.bottom > mr.top };
+    }""")
+    await pg.wait_for_timeout(300)
+    await pg.evaluate("() => { const l = document.querySelector('.gembook .gw-list'); l.scrollTop = l.scrollHeight; }")
+    await pg.wait_for_timeout(300)
+    await shot(pg, f"museum_{TAG}_{name}_gembook_wishes_scroll.png")
+    check(f"소원이 쌓여도 스크롤로 보기 — 목록 {sc['n']}개·내부 스크롤 {sc['clientH']}/{sc['scrollH']}px",
+          sc['n'] == 21 and sc['canScroll'] and sc['inView'], json.dumps(sc))
     await pg.evaluate("() => __museum.ui.close()")
     await pg.wait_for_timeout(200)
     # 이야기 스탬프북에는 소원 내역이 없어야 한다
@@ -524,8 +591,20 @@ async def part_avatar(p):
         hairMeshes: hair, headMeshes: (() => { let c = 0; A.head.traverse(o => { if (o.isMesh) c++; }); return c; })(),
         facePos: face ? face.position.toArray().map(v => +v.toFixed(3)) : null };
     }""")
-    check(f"은서 얼굴 사진 텍스처 매핑(텍스처 {av['texW']}x{av['texH']}·머리 메시 {av['headMeshes']}개·머리카락 {av['hairMeshes']}개)",
-          av['hasFace'] and av['texW'] >= 600 and av['hairMeshes'] >= 20 and av['headMeshes'] >= 25, json.dumps(av))
+    check(f"은서 웃는 얼굴 사진 텍스처 매핑(텍스처 {av['texW']}x{av['texH']}·비율 {round(av['texW'] / max(1, av['texH']), 3)}·머리 메시 {av['headMeshes']}개·머리카락 {av['hairMeshes']}개)",
+          av['hasFace'] and av['texW'] >= 600 and av['texH'] >= 880 and abs(av['texW'] / max(1, av['texH']) - 0.70) < 0.03 and av['hairMeshes'] >= 20 and av['headMeshes'] >= 25, json.dumps(av))
+    avslim = await pg.evaluate("""() => { const A = __museum.avatar;
+      let face = null; A.head.traverse(o => { if (o.isMesh && o.material && o.material.map && o.material.transparent) face = o; });
+      const V = A.root.position.constructor; A.root.updateWorldMatrix(true, true);
+      face.geometry.computeBoundingBox(); const b = face.geometry.boundingBox;
+      let mn = [1e9, 1e9], mx = [-1e9, -1e9];
+      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
+        const v = new V(x, y, z).applyMatrix4(face.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y)]; }
+      return { sx: +A.head.scale.x.toFixed(2), sy: +A.head.scale.y.toFixed(2), parentOk: A.head.parent === A.torso,
+        faceW: +(mx[0] - mn[0]).toFixed(3), faceH: +(mx[1] - mn[1]).toFixed(3), faceRatio: +((mx[0] - mn[0]) / (mx[1] - mn[1])).toFixed(3) };
+    }""")
+    check(f"은서 얼굴 가로 비율 슬림화 — 머리 X 스케일 {avslim['sx']} · 얼굴 패치 가로 {avslim['faceW']} / 세로 {avslim['faceH']} (비 {avslim['faceRatio']}) · 목 위에 연결",
+          avslim['sx'] <= 0.86 and avslim['sy'] == 1 and avslim['parentOk'] and 0.64 <= avslim['faceRatio'] <= 0.74, json.dumps(avslim))
     # 게임 속 3인칭 모습
     await shot(pg, f"museum_{TAG}_{name}_avatar_ingame.png")
     # 클로즈업용: 1인칭 카메라 앞에 세워서 촬영
@@ -581,6 +660,17 @@ async def part_mobile(p):
           gb['n'] == 6 and gb['title'] == '내가 빈 소원 내역' and not gb['overflowX'] and not gb['panelOverflow'] and gb['sum'] == '소원 6번 · 바친 보석 45개',
           json.dumps(gb, ensure_ascii=False))
     await shot(pg, f"museum_{TAG}_{name}_gembook_wishes.png")
+    # 2026-12-20: 모바일에서도 소원 내역이 맨 아래 — 모달을 끝까지 내려 확인
+    await pg.evaluate("() => { const b = document.querySelector('#modal .modal-body'); b.scrollTop = b.scrollHeight; }")
+    await pg.wait_for_timeout(450)
+    mb = await pg.evaluate("""() => { const b = document.querySelector('#modal .modal-body'), w = document.querySelector('.gembook .gb-wishes');
+      const wr = w.getBoundingClientRect(), br = b.getBoundingClientRect(); const halls = [...document.querySelectorAll('.gembook .gb-hall')];
+      return { inView: wr.top < br.bottom - 20 && wr.bottom <= br.bottom + 2, hallBefore: !!(halls[halls.length - 1].compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING),
+        listMaxH: getComputedStyle(document.querySelector('.gembook .gw-list')).maxHeight };
+    }""")
+    check(f"모바일: 소원보석 수집북 맨 아래로 스크롤해 내가 빈 소원 내역 보기(목록 {mb['listMaxH']})",
+          mb['inView'] and mb['hallBefore'], json.dumps(mb))
+    await shot(pg, f"museum_{TAG}_{name}_gembook_wishes_bottom.png")
     await pg.evaluate("() => __museum.ui.close()")
     await pg.wait_for_timeout(250)
     await pg.locator('#btn-story').tap()
@@ -606,9 +696,10 @@ async def part_mobile(p):
 async def main():
     async with async_playwright() as p:
         only = os.environ.get("ONLY", "")
+        only_set = set(x for x in only.split(",") if x)
         parts = [("friend", part_friend), ("wishes", part_wishes), ("pigeons", part_pigeons), ("pigeonshots", part_pigeon_shots), ("pigeonscene", part_pigeon_scene), ("pigeonfly", part_pigeon_fly), ("wishdove", part_wish_dove), ("avatar", part_avatar), ("mobile", part_mobile)]
         for key, fn in parts:
-            if only in ("", key):
+            if not only_set or key in only_set:
                 await fn(p)
     ok = sum(1 for r in results if r[1]); tot = len(results)
     print(f"\nSUMMARY: {ok}/{tot}", flush=True)

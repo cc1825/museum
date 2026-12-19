@@ -1,8 +1,10 @@
 // friend.js — 날아다니는 3D 별빛 날개 친구 (어린이 도슨트)
 // 원래 피규어 사진(attachments/2026-12-16/IMG_0161~0164) 기준으로 다시 깎은 모델:
 //   · 눈표범/고양이과 얼굴 — 뾰족한 두 귀, 앞으로 나온 주둥이·코·볼, 빛나는 금빛 눈, 이마·가슴·앞발의 흰 초승달
-//   · 3D 아티큘레이션 피규어처럼 볼록하고 마디진 몸통 3절
+//   · 3D 아티큘레이션 피규어처럼 마디진 몸통 3절
 //   · 유연하게 S자로 살랑이는 마디 꼬리 9절 + 부채/물고기 지느러미 모양 꼬리 끝
+//   · 2026-12-20: 너무 통통하다는 피드백으로 얼굴(두개골·볼·주둥이)·몸통 3절·다리·꼬리를 날씬한 눈표범 실루엣으로 슬림화.
+//     등 윗면 높이(모델 y≈0.40 → 스케일 1.1 에서 0.44m)와 탑승 계약(model.scale·wings[].flap·tail[]·mountTop)은 그대로 유지.
 //   · 어깨에 붙은 안쪽 날개 + 꺾여 펼쳐지는 바깥쪽 깃털 날개(2단, 여러 겹 깃털 끝)
 //   · 보라(인디고/바이올렛)~마젠타(로즈핑크) 실크/메탈릭 그라데이션 + 온몸의 흰 별·초승달·금빛 점
 import * as THREE from '../vendor/three.module.js';
@@ -170,31 +172,35 @@ export function createStarFriend(camera) {
   const SPH = new THREE.SphereGeometry(1, 28, 20);
 
   /* ── 몸통 3절 (볼록하고 마디진 아티큘레이션 피규어) ─────────── */
+  // 슬림화(2026-12-20): x 폭을 0.25/0.235/0.195 로 줄이고 z 로 길게 늘인 타원체 — 날씬한 눈표범 몸통.
+  //  윗면 높이(0.085+0.315≈0.40)는 예전과 같게 유지해 은서가 타는 등 높이(0.46m)가 변하지 않는다.
   const SEGS = [
-    { c: V3(0, 0.05, 0.11), r: 0.35, s: V3(1.0, 1.0, 0.95), mat: bodyMatA },    // 가슴(앞)
-    { c: V3(0, 0.06, -0.25), r: 0.33, s: V3(1.0, 0.98, 0.95), mat: bodyMatB },  // 가운데
-    { c: V3(0, 0.03, -0.56), r: 0.28, s: V3(0.94, 0.9, 1.0), mat: bodyMatC }    // 엉덩이(뒤)
+    { c: V3(0, 0.085, 0.13), r: 0.25, s: V3(1.0, 1.26, 1.48), mat: bodyMatA },    // 가슴(앞)
+    { c: V3(0, 0.09, -0.26), r: 0.235, s: V3(1.0, 1.277, 1.468), mat: bodyMatB }, // 가운데
+    { c: V3(0, 0.06, -0.60), r: 0.195, s: V3(1.0, 1.205, 1.538), mat: bodyMatC }  // 엉덩이(뒤)
   ];
+  const bodyMeshes = [];
   SEGS.forEach((sg) => {
     const m = new THREE.Mesh(SPH, sg.mat);
     m.scale.set(sg.r * sg.s.x, sg.r * sg.s.y, sg.r * sg.s.z);
     m.position.copy(sg.c);
     model.add(m);
+    bodyMeshes.push(m);
   });
-  // 절과 절 사이의 마디 홈(고리)
-  [[V3(0, 0.05, -0.085), 0.305], [V3(0, 0.045, -0.405), 0.255]].forEach(([p, r]) => {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.026, 8, 30), grooveMat);
-    ring.position.copy(p); ring.scale.set(1.0, 0.96, 1.0);
+  // 절과 절 사이의 마디 홈(고리) — 슬림한 타원 단면에 맞춰 y 로 늘여 입힌다
+  [[V3(0, 0.088, -0.10), 0.212, 1.28, 0.021], [V3(0, 0.078, -0.43), 0.208, 1.28, 0.019]].forEach(([p, r, ys, tube]) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 8, 30), grooveMat);
+    ring.position.copy(p); ring.scale.set(1.0, ys, 1.0);
     model.add(ring);
   });
 
   // 몸통 문양: 흰 별·금빛 점·가슴 초승달
   const segRadii = SEGS.map((sg) => V3(sg.r * sg.s.x, sg.r * sg.s.y, sg.r * sg.s.z));
   function segMark(mesh, idx, dir, lift) { return markOn(mesh, SEGS[idx].c, segRadii[idx], dir, lift); }
-  const bodyStarGeo = starGeo(0.045);
-  const smallStarGeo = starGeo(0.028);
+  const bodyStarGeo = starGeo(0.04);
+  const smallStarGeo = starGeo(0.026);
   // 가슴 앞 초승달 (사진: 가슴 가운데 흰 초승달)
-  const chestCres = crescent(whiteMat, 0.07, 0.019, 4.3);
+  const chestCres = crescent(whiteMat, 0.058, 0.016, 4.3);
   segMark(chestCres, 0, [0.05, -0.42, 0.9], 0.008);
   chestCres.rotateZ(-0.7);
   model.add(chestCres);
@@ -210,70 +216,69 @@ export function createStarFriend(camera) {
   [[0, [0.62, -0.25, 0.6]], [0, [-0.5, 0.45, 0.55]], [0, [0.2, -0.6, 0.55]], [1, [0.72, -0.05, 0.32]], [1, [-0.4, 0.1, 0.7]],
    [1, [0.25, 0.2, 0.85]], [2, [0.6, 0.15, 0.35]], [2, [-0.55, 0.1, 0.4]], [2, [0.05, 0.55, -0.6]]].forEach(([idx, d]) => {
     const dot = new THREE.Mesh(SPH, goldMat);
-    dot.scale.setScalar(0.026);
+    dot.scale.setScalar(0.022);
     segMark(dot, idx, d, 0.01);
     model.add(dot);
   });
 
   /* ── 머리 (눈표범/고양이과) ───────────────────────────── */
-  const hp = V3(0, 0.17, 0.30);                 // 목 관절(머리 회전축)
+  const hp = V3(0, 0.20, 0.33);                 // 목 관절(머리 회전축)
   const head = new THREE.Group();
   head.position.copy(hp);
   model.add(head);
-  const G = V3(0, 0.34, 0.56);                  // 두개골 중심 (모델 좌표)
-  const GR = V3(0.318, 0.285, 0.283);           // 두개골 반지름
+  // 슬림한 눈표범 얼굴: 두개골을 가로로 좁히고(0.318→0.238) 세로로 길게, 볼·주둥이·눈·귀도 그 비율에 맞춰 다시 배치.
+  const G = V3(0, 0.375, 0.58);                 // 두개골 중심 (모델 좌표)
+  const GR = V3(0.218, 0.248, 0.27);            // 두개골 반지름 (갸름한 고양이과 얼굴)
   const H = (x, y, z) => V3(x - hp.x, y - hp.y, z - hp.z);   // 모델 좌표 → 머리 로컬
 
   const skull = new THREE.Mesh(SPH, headMat);
   skull.scale.copy(GR); skull.position.copy(H(G.x, G.y, G.z));
   head.add(skull);
-  // 볼 (복슬복슬한 옆뺨)
+  // 아래턱·볼 — 위 두개골보다 좁은 타원체로 아래로 갈수록 가벼보이게 (고양이과의 갸름한 턱선)
+  const jaw = new THREE.Mesh(SPH, headMat);
+  jaw.scale.set(0.125, 0.115, 0.14); jaw.position.copy(H(0, 0.275, 0.60));
+  head.add(jaw);
+  // 옆뺨 털 (작게 뒤로 — 옆 실루엣이 부풀지 않게)
   for (const s of [-1, 1]) {
-    const cheek = new THREE.Mesh(SPH, headMat);
-    cheek.scale.set(0.155, 0.148, 0.14); cheek.position.copy(H(s * 0.205, 0.245, 0.615));
-    head.add(cheek);
     const cheekTuft = new THREE.Mesh(SPH, pinkMat);
-    cheekTuft.scale.set(0.075, 0.06, 0.09); cheekTuft.position.copy(H(s * 0.295, 0.19, 0.57));
+    cheekTuft.scale.set(0.036, 0.04, 0.07); cheekTuft.position.copy(H(s * 0.165, 0.275, 0.62));
     head.add(cheekTuft);
   }
-  // 주둥이·코·입·턱
+  // 주둥이·코·입 (가운데로 모으고 앞으로 길게 — 뾰족한 고양이 주둥이)
   const muzzle = new THREE.Mesh(SPH, headMat);
-  muzzle.scale.set(0.17, 0.112, 0.125); muzzle.position.copy(H(0, 0.205, 0.79));
+  muzzle.scale.set(0.086, 0.062, 0.1); muzzle.position.copy(H(0, 0.29, 0.805));
   head.add(muzzle);
   for (const s of [-1, 1]) {
     const pad = new THREE.Mesh(SPH, pinkMat);
-    pad.scale.set(0.072, 0.06, 0.062); pad.position.copy(H(s * 0.072, 0.172, 0.845));
+    pad.scale.set(0.028, 0.02, 0.024); pad.position.copy(H(s * 0.028, 0.266, 0.858));
     head.add(pad);
     // 고양이 입꼬리 선
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0065, 6, 12, Math.PI), linerMat);
-    lip.position.copy(H(s * 0.03, 0.172, 0.895)); lip.rotation.z = Math.PI; lip.rotation.y = -s * 0.25;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 12, Math.PI), linerMat);
+    lip.position.copy(H(s * 0.016, 0.262, 0.884)); lip.rotation.z = Math.PI; lip.rotation.y = -s * 0.25;
     head.add(lip);
   }
-  const chin = new THREE.Mesh(SPH, headMat);
-  chin.scale.set(0.062, 0.05, 0.055); chin.position.copy(H(0, 0.118, 0.82));
-  head.add(chin);
   const nose = new THREE.Mesh(SPH, noseMat);
-  nose.scale.set(0.06, 0.04, 0.036); nose.position.copy(H(0, 0.243, 0.895));
+  nose.scale.set(0.032, 0.024, 0.022); nose.position.copy(H(0, 0.316, 0.88));
   head.add(nose);
   // 콧등 (이마에서 코로 내려오는 선)
   const bridge = new THREE.Mesh(SPH, headMat);
-  bridge.scale.set(0.07, 0.085, 0.11); bridge.position.copy(H(0, 0.315, 0.765));
+  bridge.scale.set(0.036, 0.07, 0.09); bridge.position.copy(H(0, 0.40, 0.775));
   head.add(bridge);
 
-  // 빛나는 금빛 눈 (금빛 홍채 + 짙은 동공 + 반짝임 + 눈테)
+  // 빛나는 금빛 눈 — 고양이과의 가늘고 살짝 올라간 아몬드형 (금빛 홍채 + 세로 동공 + 반짝임 + 눈테)
   const eyeGroups = [];
   for (const s of [-1, 1]) {
     const eg = new THREE.Group();
-    eg.position.copy(H(s * 0.158, 0.358, 0.775));
-    eg.rotation.y = -s * 0.32; eg.rotation.z = s * 0.12;
-    const iris = new THREE.Mesh(SPH, eyeGold); iris.scale.set(0.068, 0.07, 0.036);
+    eg.position.copy(H(s * 0.108, 0.405, 0.80));
+    eg.rotation.y = -s * 0.40; eg.rotation.z = s * 0.24;
+    const iris = new THREE.Mesh(SPH, eyeGold); iris.scale.set(0.042, 0.038, 0.024);
     eg.add(iris);
-    const pupil = new THREE.Mesh(SPH, eyeDark); pupil.scale.set(0.034, 0.047, 0.024); pupil.position.set(0, 0, 0.026);
+    const pupil = new THREE.Mesh(SPH, eyeDark); pupil.scale.set(0.013, 0.03, 0.016); pupil.position.set(0, 0, 0.017);
     eg.add(pupil);
-    const glint = new THREE.Mesh(SPH, glintMat); glint.scale.setScalar(0.013); glint.position.set(-s * 0.018, 0.024, 0.045);
+    const glint = new THREE.Mesh(SPH, glintMat); glint.scale.setScalar(0.008); glint.position.set(-s * 0.01, 0.013, 0.03);
     eg.add(glint);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.0135, 8, 22), linerMat);
-    rim.position.z = 0.004; rim.scale.y = 1.05;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.008, 8, 22), linerMat);
+    rim.position.z = 0.002; rim.scale.y = 0.8;
     eg.add(rim);
     head.add(eg);
     eyeGroups.push(eg);
@@ -282,14 +287,14 @@ export function createStarFriend(camera) {
   const ears = [];
   for (const s of [-1, 1]) {
     const earG = new THREE.Group();
-    earG.position.copy(H(s * 0.195, 0.555, 0.46));
+    earG.position.copy(H(s * 0.135, 0.575, 0.47));
     earG.rotation.z = -s * 0.27; earG.rotation.x = -0.08;
     const cone = new THREE.ConeGeometry(1, 1, 16);
     const outer = new THREE.Mesh(cone, blueMat);
-    outer.scale.set(0.128, 0.31, 0.082); outer.position.y = 0.15;
+    outer.scale.set(0.092, 0.275, 0.062); outer.position.y = 0.132;
     earG.add(outer);
     const inner = new THREE.Mesh(cone, innerEarMat);
-    inner.scale.set(0.072, 0.2, 0.04); inner.position.set(0, 0.135, 0.038);
+    inner.scale.set(0.05, 0.17, 0.03); inner.position.set(0, 0.12, 0.03);
     earG.add(inner);
     head.add(earG);
     ears.push(earG);
@@ -297,60 +302,59 @@ export function createStarFriend(camera) {
 
   // 이마의 흰 초승달 + 얼굴 별·금빛 점
   const hlMark = (mesh, dir, lift) => { markOn(mesh, G, GR, dir, lift); mesh.position.sub(hp); return mesh; };
-  const browCres = crescent(whiteMat, 0.058, 0.017, 4.4);
-  hlMark(browCres, [0.02, 0.42, 0.91], 0.009);
+  const browCres = crescent(whiteMat, 0.032, 0.01, 4.4);
+  hlMark(browCres, [0.02, 0.55, 0.85], 0.009);
   browCres.rotateZ(-0.55);
   head.add(browCres);
-  const faceStars = [[[0.78, -0.12, 0.6], 0.04], [[-0.62, 0.3, 0.72], 0.03], [[0.3, 0.62, 0.7], 0.026], [[-0.2, -0.32, 0.92], 0.026]];
+  const faceStars = [[[0.8, -0.1, 0.6], 0.026], [[-0.74, 0.18, 0.66], 0.02], [[0.36, 0.6, 0.72], 0.018]];
   faceStars.forEach(([d, r]) => {
     const st = new THREE.Mesh(starGeo(r), whiteMat);
     hlMark(st, d, 0.008);
     head.add(st);
   });
-  // 눈썹 위 표범 무늬 점 (금빛)
-  [[0.28, 0.62, 0.72], [0.42, 0.55, 0.72], [0.55, 0.42, 0.7], [-0.28, 0.62, 0.72], [-0.42, 0.55, 0.72], [-0.55, 0.42, 0.7],
-   [0.72, 0.2, 0.66], [-0.72, 0.2, 0.66], [0.15, 0.22, 0.95], [-0.15, 0.22, 0.95], [0.34, 0.05, 0.9], [-0.34, 0.05, 0.9],
-   [0.05, 0.72, 0.68], [0.0, 0.72, -0.68]].forEach((d) => {
+  // 눈썹 위 표범 무늬 점 (금빛) — 작고 촘촘하게 눈 위 아치로만
+  [[0.26, 0.5, 0.82], [0.42, 0.42, 0.8], [0.58, 0.3, 0.76], [-0.26, 0.5, 0.82], [-0.42, 0.42, 0.8], [-0.58, 0.3, 0.76],
+   [0.74, 0.04, 0.67], [-0.74, 0.04, 0.67], [0.08, 0.72, 0.69], [0.0, 0.72, -0.68]].forEach((d) => {
     const dot = new THREE.Mesh(SPH, goldMat);
-    dot.scale.setScalar(0.021);
+    dot.scale.setScalar(0.012);
     hlMark(dot, d, 0.007);
     head.add(dot);
   });
 
-  /* ── 앞발 2개 (흰 초승달 무늬) + 뒷다리 ─────────────── */
+  /* ── 앞발 2개 (흰 초승달 무늬) + 뒷다리 — 슬림화: 얇고 긴 날렵한 다리·작은 발 ─────────────── */
   for (const s of [-1, 1]) {
     // 앞다리: 어깨에서 앞쪽으로 뻗어 바닥을 짚는다
-    const sh = V3(s * 0.205, -0.10, 0.30), end = V3(s * 0.235, -0.315, 0.565);
+    const sh = V3(s * 0.155, -0.03, 0.28), end = V3(s * 0.175, -0.30, 0.55);
     const dir = end.clone().sub(sh); const len = dir.length(); dir.normalize();
-    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.086, len - 0.08, 6, 14), limbMat);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, len - 0.05, 6, 14), limbMat);
     leg.position.copy(sh).add(end).multiplyScalar(0.5);
     leg.quaternion.setFromUnitVectors(V3(0, 1, 0), dir);
     model.add(leg);
     // 발 (앞코 쪽 세 개 발가락)
     const paw = new THREE.Mesh(SPH, limbMat);
-    paw.scale.set(0.115, 0.072, 0.15); paw.position.set(s * 0.24, -0.375, 0.62);
+    paw.scale.set(0.08, 0.05, 0.11); paw.position.set(s * 0.18, -0.36, 0.61);
     model.add(paw);
     for (let t = -1; t <= 1; t++) {
       const toe = new THREE.Mesh(SPH, pinkMat);
-      toe.scale.set(0.042, 0.045, 0.055); toe.position.set(s * 0.24 + t * 0.062, -0.405, 0.745);
+      toe.scale.set(0.029, 0.031, 0.039); toe.position.set(s * 0.18 + t * 0.043, -0.385, 0.70);
       model.add(toe);
     }
     // 발등의 흰 초승달
-    const pm = crescent(whiteMat, 0.04, 0.012, 4.2);
-    pm.position.set(s * 0.24, -0.293, 0.63);
+    const pm = crescent(whiteMat, 0.03, 0.009, 4.2);
+    pm.position.set(s * 0.18, -0.325, 0.63);
     pm.lookAt(pm.position.clone().add(V3(0, 0.95, 0.32)));
     pm.rotateZ(s * 0.7);
     model.add(pm);
     // 뒷다리 (엉덩이 옆에 접힌 넓적다리 + 작은 뒷발)
     const thigh = new THREE.Mesh(SPH, limbMat);
-    thigh.scale.set(0.12, 0.155, 0.185); thigh.position.set(s * 0.265, -0.15, -0.5);
+    thigh.scale.set(0.085, 0.125, 0.165); thigh.position.set(s * 0.18, -0.12, -0.55);
     model.add(thigh);
     const hpaw = new THREE.Mesh(SPH, limbMat);
-    hpaw.scale.set(0.088, 0.058, 0.125); hpaw.position.set(s * 0.30, -0.295, -0.36);
+    hpaw.scale.set(0.066, 0.044, 0.098); hpaw.position.set(s * 0.20, -0.29, -0.41);
     model.add(hpaw);
     for (let t = -1; t <= 1; t++) {
       const toe = new THREE.Mesh(SPH, pinkMat);
-      toe.scale.set(0.036, 0.036, 0.048); toe.position.set(s * 0.30 + t * 0.052, -0.32, -0.26);
+      toe.scale.set(0.026, 0.026, 0.035); toe.position.set(s * 0.20 + t * 0.037, -0.312, -0.335);
       model.add(toe);
     }
   }
@@ -371,8 +375,8 @@ export function createStarFriend(camera) {
 
   const wings = [];
   for (const s of [1, -1]) {
-    const wg = new THREE.Group();                 // 어깨
-    wg.position.set(s * 0.29, 0.17, 0.05);
+    const wg = new THREE.Group();                 // 어깨 (슬림해진 몸통 폭에 맞춰 안쪽으로)
+    wg.position.set(s * 0.205, 0.17, 0.03);
     const flap = new THREE.Group();               // 팔랑임 회전축
     wg.add(flap);
     const tilt = new THREE.Group();               // 날개 면을 앞·위로 기울여 카메라에서도 부채꼴 깃이 보이게
@@ -404,7 +408,7 @@ export function createStarFriend(camera) {
     tilt.add(outer);
     // 어깨 덮개 (둥근 견갑)
     const shoulderPad = new THREE.Mesh(SPH, violetMat);
-    shoulderPad.scale.set(0.11, 0.085, 0.15); shoulderPad.position.set(s * 0.045, 0.035, -0.03);
+    shoulderPad.scale.set(0.085, 0.078, 0.135); shoulderPad.position.set(s * 0.045, 0.03, -0.03);
     flap.add(shoulderPad);
     // 날개 위의 흰 별 장식
     const wstar = new THREE.Mesh(starGeo(0.045), whiteMat);
@@ -420,16 +424,17 @@ export function createStarFriend(camera) {
 
   /* ── 마디 꼬리 9절 + 부채꼴 꼬리 끝 ─────────────────── */
   const tailRoot = new THREE.Group();
-  tailRoot.position.set(0, 0.07, -0.78);
+  tailRoot.position.set(0, 0.06, -0.85);
   model.add(tailRoot);
   const tailMats = [bodyMatB, bodyMatC, violetMat];
   const segs = [];
-  const tailR = [0.155, 0.148, 0.139, 0.129, 0.118, 0.108, 0.099, 0.091, 0.084];
+  // 슬림해진 꼬리: 굵기를 줄이고(0.155→0.125) 마디 간격을 살짝 늘려 길고 가는 눈표범 꼬리로
+  const tailR = [0.125, 0.118, 0.111, 0.104, 0.097, 0.09, 0.084, 0.078, 0.072];
   const N = tailR.length;
   let parent = tailRoot;
   for (let i = 0; i < N; i++) {
     const seg = new THREE.Group();
-    seg.position.set(0, 0, i === 0 ? 0 : -(tailR[i - 1] * 0.5 + tailR[i] * 0.5) * 0.94);
+    seg.position.set(0, 0, i === 0 ? 0 : -(tailR[i - 1] * 0.5 + tailR[i] * 0.5) * 1.06);
     const r = tailR[i];
     const bead = new THREE.Mesh(SPH, tailMats[i % tailMats.length]);
     bead.scale.set(r, r * 0.94, r * 0.5);
@@ -464,18 +469,19 @@ export function createStarFriend(camera) {
   }
   // 꼬리 끝 부채/물고기 지느러미
   const fluke = new THREE.Mesh(flukeGeo(), silkMat(null, { color: '#e058c0', metalness: 0.32, roughness: 0.3, sheenColor: '#ffb0f0', emissive: '#5a1a6a', emissiveIntensity: 0.42 }));
-  fluke.position.set(0, 0.02, -(tailR[N - 1] * 0.5) - 0.14);
+  fluke.scale.setScalar(0.82);
+  fluke.position.set(0, 0.02, -(tailR[N - 1] * 0.5) - 0.115);
   parent.add(fluke);
   // 꼬리 끝의 작은 흰 별
-  const tipStar = new THREE.Mesh(starGeo(0.032), whiteMat);
-  tipStar.position.set(0, 0.02, 0.15); tipStar.rotation.x = -0.3;
+  const tipStar = new THREE.Mesh(starGeo(0.028), whiteMat);
+  tipStar.position.set(0, 0.02, 0.12); tipStar.rotation.x = -0.3;
   parent.add(tipStar);
 
   /* ── 주변 반짝이 ───────────────────────────────────── */
   const sparkles = [];
   for (let i = 0; i < 3; i++) {
     const sp = new THREE.Mesh(starGeo(0.035), goldMat);
-    sp.position.set([-0.62, 0.66, 0.1][i], [0.5, 0.62, 0.74][i], [-0.3, -0.05, -0.85][i]);
+    sp.position.set([-0.5, 0.55, 0.08][i], [0.5, 0.62, 0.72][i], [-0.3, -0.05, -0.82][i]);
     model.add(sp);
     sparkles.push(sp);
   }
@@ -676,7 +682,8 @@ export function createStarFriend(camera) {
 
   setEnabled(true);
   return {
-    root, model, head, wings, tail: segs, bubble, fluke,
+    root, model, head, wings, tail: segs, bubble, fluke, body: bodyMeshes,
+    backTop: 0.40,                      // 모델 좌표 등 윗면 높이(탑승 좌석 계약: 0.40×1.1≈0.44m)
     update, say, celebrate, setEnabled,
     setMounted, setMountPose,
     set mountScale(v) { mountScale = v; },

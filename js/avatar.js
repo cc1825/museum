@@ -1,7 +1,7 @@
 // avatar.js — 은서(Candy) 3D 캐릭터
-//   사진(attachments/2026-12-19/IMG_9416) 속 은서: 시스루 앞머리가 있는 검정 중단발(어깨선) · 실제 얼굴 사진 텍스처 ·
-//   하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
-//   얼굴은 img/candy_face.png (사진에서 얼굴만 타원 페더링한 텍스처) 를 머리 앞면 곡면에 매핑한다.
+//   검정 중단발(어깨선) · 은서 웃는 얼굴 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
+//   얼굴은 img/candy_face.png (2026-12-20: 영상 attachments/2026-12-20/IMG_0041 18번째 프레임 t=0.60s 의
+//   환하게 웃는 얼굴을 0.703 비율로 타원 페더링·톤보정한 텍스처, _tools/build_face.py)를 머리 앞면 곡면에 매핑한다.
 //   걷기(팔·다리 스윙) / 서 있을 때 숨쉬기·고개 돌리기 / 벤치에 앉기 / 별빛 친구 등에 올라타기 자세.
 import * as THREE from '../vendor/three.module.js';
 
@@ -24,9 +24,9 @@ export function createCandyAvatar(scene) {
   root.add(bob);
 
   // ── 재질 ────────────────────────────────────────────
-  // 피부톤은 얼굴 사진(candy_face.png)의 살색과 이어지도록 따뜻한 살구빛으로 맞춘다
-  const skin = std({ color: '#f1c8a6', roughness: 0.62, metalness: 0.0 });
-  const skinSoft = std({ color: '#e4b592', roughness: 0.7 });
+  // 피부톤은 얼굴 사진(candy_face.png)의 살색과 이어지도록 따뜻한 살구빛으로 맞춘다 (2026-12-20 웃는 얼굴 텍스처 기준)
+  const skin = std({ color: '#efc4a1', roughness: 0.62, metalness: 0.0 });
+  const skinSoft = std({ color: '#dfb08d', roughness: 0.7 });
   const hair = std({ color: '#1a1412', roughness: 0.56, metalness: 0.08 });
   const hairHi = std({ color: '#2c211c', roughness: 0.52, metalness: 0.1 });
   const topMat = std({ color: '#7fc9ec', roughness: 0.62 });      // 하늘색 상의
@@ -132,6 +132,11 @@ export function createCandyAvatar(scene) {
 
   const head = new THREE.Group();
   head.position.y = 0.375;             // 몸통 기준 목 위
+  // 얼굴 가로 비율(2026-12-20): 사진(IMG_9416) 속 은서의 갸름한 얼굴 비율에 맞춰
+  //  머리 전체(두개골·얼굴 사진 패치·머리카락·귀·앞머리)의 X 폭을 18% 줄여 타원형으로 만든다.
+  //  head 그룹 하나만 줄여서 머리카락·얼굴 패치·목 연결부가 어긋나 틈이 생기지 않는다.
+  const HEAD_X = 0.82;
+  head.scale.x = HEAD_X;
   torso.add(head);
 
   const skull = new THREE.Mesh(new THREE.SphereGeometry(0.116, 22, 18), skin);
