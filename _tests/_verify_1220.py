@@ -48,6 +48,11 @@ async def new_page(p, w, h, touch=False):
     c = await b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch,
                             device_scale_factor=2 if touch else 1)
     pg = await c.new_page()
+    # 실제 Google Apps Script(시트 '소원'·'이야기')로 검증용 데이터가 전송되지 않게 요청을 가로채 모킹한다
+    async def _mock_apps_script(route):
+        await route.fulfill(status=200, content_type="application/json", body='{"ok":true}')
+    await pg.route("**script.google.com/**", _mock_apps_script)
+    await pg.route("**script.googleusercontent.com/**", _mock_apps_script)
     errs = []
     pg.on("console", lambda m: errs.append(f"[{m.type}] {m.text[:200]}") if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(f"[pageerror] {str(e)[:240]}"))
@@ -460,19 +465,20 @@ async def part_pigeon_fly(p):
       F.walkers.forEach((o, k) => { if (o !== w) { o.fly = null; o.state = 'idle'; o.timer = 9; o.peckN = 0; o.y = 0; o.x = Math.cos(2 + k) * 3.9; o.z = Math.sin(2 + k) * 3.9; } });
       w.fly = null; w.state = 'idle'; w.timer = 9; w.y = 0; w.x = 2.0; w.z = 1.4; w.heading = 2.2; w.nextFlyAt = 0; w.peckN = 0;
       window.__pw2 = w; F.startFly(w);
-      if (w.fly) { w.fly.dur = 22; w.fly.peak = 1.45; w.fly.x1 = -0.6; w.fly.z1 = 2.8; w.fly.y1 = 0; w.fly.dest.type = 'idle'; }
+      if (w.fly) { w.fly.dur = 200; w.fly.peak = 1.55; w.fly.x1 = -0.6; w.fly.z1 = 2.8; w.fly.y1 = 0; w.fly.dest.type = 'idle'; }
     }""")
     try:
         await pg.wait_for_function("() => window.__pw2.fly", timeout=8000)
     except Exception as e:
         print("  wait fly2:", str(e)[:80], flush=True)
     # 천천히 나는 비행을 중간 높이로 빠르게 감아(공중 장면) 카메라를 새 앞에 둔다
+    await pg.evaluate("""() => { if (window.__pw2.fly) { window.__pw2.fly.t = 62; window.__pw2.fly.dur = 200; window.__pw2.fly.peak = 1.55; window.__pw2.fly.x1 = -0.6; window.__pw2.fly.z1 = 2.8; window.__pw2.fly.y1 = 0; window.__pw2.fly.dest.type = 'idle'; } }""")
+    try:
+        await pg.wait_for_function("() => window.__pw2.y > 0.5", timeout=20000)
+    except Exception as e:
+        print("  wait fly2 height:", str(e)[:80], flush=True)
     await pg.evaluate("""() => {
-      const w = window.__pw2; if (w.fly) w.fly.t = 4.6;
-    }""")
-    await pg.wait_for_timeout(350)
-    await pg.evaluate("""() => {
-      const w = window.__pw2; if (w.fly) w.fly.t = 4.7;
+      const w = window.__pw2; if (w.fly) w.fly.t = 62.05;
       const wp = w.g.position.clone(); w.g.getWorldPosition(wp);
       const P = __museum.player;
       // 새가 나아가는 방향 앞-옆에서 두 날개가 다 보이게

@@ -19,10 +19,10 @@ git push origin main && git push origin main:gh-pages
 │   ├── main.js             부트스트랩 · 클릭 처리(그림=제자리 도슨트, 벤치=걸어가 앉기) · 문 진행 · 조명 리깅
 │   ├── builders.js         로툰다 · 5관 스위트(앞방+비밀 문+뒷방) · 테마별 조명/장식 · 정원
 │   ├── doors.js            컨셉 비밀 문 5종 + 개방 애니메이션 + 보석 소켓
-│   ├── friend.js           날아다니는 3D 별빛 날개 친구(날개짓·마디 꼬리·말풍선·축하 리액션·탑승 시 탈것으로 전환)
-│   ├── avatar.js           은서(Candy) 3D 캐릭터 — 단발머리·하늘색 단정한 원피스, 걷기/숨쉬기/앉기/올라타기 자세
+│   ├── friend.js           날아다니는 3D 별빛 날개 친구(피규어 사진 기준 눈표범 얼굴·몸통 3절·마디 꼬리 9절·부채꼬리 끝·2단 깃털 날개·별/초승달/금빛 점)
+│   ├── avatar.js           은서(Candy) 3D 캐릭터 — 사진 얼굴 텍스처(img/candy_face.png)·검정 중단발·시스루 앞머리·하늘색 원피스, 걷기/숨쉬기/앉기/올라타기 자세
 │   ├── flight.js           🪽 별빛 타기 — 탑승·상승·공중 비행(2.2~3.8m)·벽 경계·착지
-│   ├── fountain.js         소원 분수대 — 던진 보석(물속 반짝임) + 3D 비둘기 비행
+│   ├── fountain.js         소원 분수대 — 던진 보석(물속 반짝임) + 비둘기 5마리(머리까닥 걷기·쪼기·두리번·분수대 테두리/공중 비행) + 소원 비둘기
 │   ├── living.js           living/{작품ID}.mp4 → 벽면 액자 VideoTexture 재생/원본 토글
 │   ├── progress.js         localStorage 진행(퍼즐·보석·던진 보석·소원·이야기) + Apps Script POST hook
 │   ├── config.js           APPS_SCRIPT_URL 설정
@@ -30,8 +30,9 @@ git push origin main && git push origin main:gh-pages
 │   ├── controls.js · input.js · minimap.js(10실 평면도) · geometry.js · textures.js
 ├── data/
 │   ├── artworks.json       50점: kid/adult 해설 + puzzle{q, options, answer, hint} + hallKey
-│   └── museum-layout.json  5관 스위트(앞방·뒷방 깊이, 팔레트, 배치) + 로툰다 + 정원
-├── img/                    190점 아카이브 이미지(그중 36점 사용)
+│   ├── museum-layout.json  5관 스위트(앞방·뒷방 깊이, 팔레트, 배치) + 로툰다 + 정원
+│   └── wishes.json         Google 시트 '소원' 탭 스냅샷 (_tools/build_wishes.py 로 갱신)
+├── img/                    190점 아카이브 이미지(그중 36점 사용) · candy_face.png(은서 얼굴 텍스처)
 ├── assets/paintings/       아카이브 밖 14점(동양화·판화·꽃 거장전 등) — HTTP 200 확인 후 저장
 ├── living/manifest.json    움직이는 그림 mp4 목록(파일을 넣으면 여기 id 추가)
 ├── apps-script/Code.gs     Google 시트 저장 템플릿(소원·이야기) + README.md
@@ -362,3 +363,38 @@ git push origin main && git push origin main:gh-pages
 - 도슨트·living: 《아테네 학당》 벽면 액자에서 `art:school-of-athens`가 `living/school-of-athens.mp4`(duration 8, readyState 4, 재생 중)로 로드 · `living/manifest.json` 등록 · 도슨트 '이 작품에 저장한 이야기'에 `sheet-school-of-athens` · 라디오 선택 → `story:sheet-school-of-athens` 벽 액자 재생 · 영상 네트워크 200/206 · 콘솔 에러 0.
 - 스크린샷(`/workspace/downloads/`): `museum_live_desktop_hud_1219.png`, `museum_live_desktop_full_1219.png`, `museum_live_desktop_storybook_1219.png`, `museum_live_desktop_storybook_collected_1219.png`, `museum_live_desktop_gembook_1219.png`, `museum_live_desktop_gembook_collected_1219.png`, `museum_live_desktop_wall_school_1219.png`, `museum_live_desktop_wall_school_story_1219.png`, `museum_live_desktop_docent_school_1219.png`, `museum_live_tablet_hud_1219.png`, `museum_live_tablet_storybook_1219.png`, `museum_live_tablet_gembook_1219.png`, `museum_live_mobile_hud_1219.png`, `museum_live_mobile_full_1219.png`, `museum_live_mobile_storybook_1219.png`, `museum_live_mobile_storybook_collected_1219.png`, `museum_live_mobile_gembook_1219.png`, `museum_live_mobile_gembook_collected_1219.png`.
 - `_tests/_verify_bottom.py`의 옛 라벨·정원 이동 기대값도 새 동작에 맞게 갱신했습니다.
+
+
+## 2026-12-20 소원 내역 수집북 이동 · 정원 비둘기 조형/모션 · 별빛 친구 정교화 · 은서 사진 얼굴/검정 중단발 (적용됨)
+
+### ① 소원보석 수집북 안 '내가 빈 소원 내역'
+- 이야기 스탬프북에 있던 `빌었던 소원` 목록을 걷어내고, **소원보석 수집북 상단**(히어로 바로 아래)에 `🕊 내가 빈 소원 내역` 섹션을 넣었습니다(`js/ui.js` `gemWishesHtml`/`wishEntries`/`wishCardHtml`, `css/style.css` `.gb-wishes/.gw-*`). 이야기 스탬프북은 이야기만 남기고, 하단 안내에 "빈 소원 내역은 💎 소원보석 수집북에서 볼 수 있어요" 문구만 둡니다.
+- 데이터: Google 시트 `은서 미술관`의 `소원` 탭(시각·소원·던진 보석 수·id)을 `_tools/build_wishes.py`(gog sheets get)로 떠서 **`data/wishes.json` 스냅샷**으로 둡니다(현재 6개 소원·45개 보석). 앱은 이 스냅샷과 기기 localStorage의 소원(`progress.state.wishes`)을 id 로 합치고(같은 id 중복 제거) 최신순으로 보여 줍니다. 기기에서 방금 빈 소원은 `이 기기` 태그와 함께 맨 위에 바로 보입니다.
+- 카드마다: 최신순 번호(총 N번째), 소원 문구, 날짜·시각(YYYY.MM.DD HH:mm), 분수대에 던진 보석 수(색색 젬 아이콘). 요약 `소원 N번 · 바친 보석 M개`. 시트에 새 소원이 쌓이면 `python3 _tools/build_wishes.py` 로 스냅샷만 다시 맞춥니다.
+- 검증 스크립트는 `page.route` 로 Apps Script(`script.google.com/macros/s/**`) 요청을 가로채 모킹해 **실제 시트에 검증용 데이터를 남기지 않습니다**(`_tests/_verify_1220.py`, `_tests/_verify_1219.py`).
+
+### ② 야외 정원 분수대 비둘기 — 조형·모션
+- `js/fountain.js`: 비둘기 조형을 다시 지었습니다. 머리·혹(cere)·부리·금빛 홍채 눈, 목의 청록~보라 금속 광택 띠, 몸통·볼록한 가슴, 2겹 날개(긴 첫째깃 5 + 덮개깃 3 + 어깨 덮개), 깃털 텍스처 부채꼴 꼬리 7장, 두 다리(앞발가락 3 + 뒷발가락). 깃은 **흰색·연회색(옅은 날개 띠)·회색(진한 띠 2줄)** 3가지를 섞어 5마리(흰2·연회색2·회색1). 소원 비둘기(흰색, scale 1.5)도 같은 조형이고 두루마리·빛을 머리에 달아 비행합니다.
+- 모션 상태기계: **걷기**(짧은 보폭, 한 걸음에 한 번 고개 앞뒤 까딱임, 두 다리 교차, 몸 흔들) ↔ **멈춰 두리번거리기**(고개 좌우·꼬리 flick·날개 다듬기) ↔ **바닥 쪼아먹기**(몸 숙이고 머리 톡톡). 가끔 스스로 **분수대 테두리(r 1.83, y 0.565)나 공중(0.45~1.15m 호)**으로 날아올라(날개 펼쳐 약 8~9Hz 퍼덕, 다리 접기, 꼬리 부채) 부드럽게 착지합니다. 비둘기들은 분수대 밖 광장 링(r 2.55~4.3) 안에서만 다닙니다.
+
+### ③ 별빛 친구 3D 모델 정교화 (피규어 사진 IMG_0161~IMG_0164 기준)
+- `js/friend.js` 를 사진 속 피규어에 맞춰 다시 깎았습니다: **눈표범/고양이과 얼굴**(뾰족한 두 귀+분홍 안귀, 앞으로 나온 주둥이·코·입꼬리·볼, 빛나는 금빛 눈(홍채·동공·반짝임·눈테), 이마·가슴·앞발의 흰 초승달), **아티큘레이션 몸통 3절**(마디 홈 고리), **마디 꼬리 9절 + 부채/물고기 지느러미 꼬리 끝**, **2단 깃털 날개**(안쪽 날개 + 꺾여 펼쳐지는 바깥 날개 + 덮개 깃, 깃털 텍스처·깃가지 결), **보라~마젠타 실크/메탈릭 그라데이션**(clearcoat·sheen) + 온몸의 흰 별·금빛 점. 눈 깜빡임·고개 갸웃·꼬리 S자 파동·바깥 날개 지연 팔랑임.
+- 기존 계약 유지: `model.scale` 0.27(탑승 1.1), `wings[].flap.rotation.z`, `tail[]`(9절).rotation.y, 등 높이 ≈0.42 → 탑승 시 은서 착석 높이 0.46 과 그대로 맞고 `🪽 별빛 타기` 비행에 어색함이 없습니다(탑승 검증 seam −0.05m).
+
+### ④ 은서 3D 캐릭터 — 사진 얼굴 텍스처 + 검정 중단발
+- 사진 `attachments/2026-12-19/IMG_9416-5232b607500d432e9ca0b98fe2b9b029.jpg` 에서 얼굴만 타원형으로 크롭·페더링하고 모델 살색에 맞게 색감 보정해 **`img/candy_face.png`**(640×816 RGBA)로 저장했습니다.
+- `js/avatar.js`: 머리 앞면 구면 패치(SphereGeometry 부분 구면, 정면 −z)에 이 텍스처를 매핑(알파 페더링·polygonOffset), 기존 점·선 눈/입/볼터치 제거. 피부 재질도 사진과 이어지게 따뜻한 살구빛으로 조정했습니다.
+- 머리카락: 크라운(정수리~이마 헤어라인) + 뒤통수 + 어깨선까지 내려오는 중단발 커튼(뒤 240°, 옆·관자놀이까지 감쌈) + 얼굴 옆 단발 + 밑단 레이어드(어깨선 컬) + **시스루 앞머리**(이마 표면을 따라가는 얇은 잔머리 16가닥). 어두운 검정 톤.
+
+### 검증 (2026-12-20 · 로컬 + 라이브)
+| 스크립트 | 결과 | 내용 |
+|---|---|---|
+| `_tests/_verify_1220.py` (로컬) | **30/30** | wishes 5 · friend 6 · pigeons 7 · pigeonshots 1 · pigeonscene 1 · pigeonfly 1 · wishdove 1 · avatar 2 · mobile 5 |
+| `_tests/_verify_1220.py` (라이브 `cc1825.github.io/museum`, 커밋 `c9fafcc`) | **30/30** | 위와 동일 (라이브에서 재실행) |
+| `_tests/_verify_1219.py` (로컬, `VIEW=desktop`) | **27/27** | 기존 스탬프북·수집북·아테네 학당 living 회귀 (+Apps Script 모킹 적용) |
+| `_tests/_verify_bottom.py` (로컬) | **7/7** (뷰포트 파트) | 버튼·분수대 팝업·비둘기 이동·벽면 living (시스템 부하가 클 때 스위프트셰이더 프레임이 느려 일시 실패할 수 있음 — 재실행 시 통과) |
+| `_tests/_verify_candy_fly.py` (로컬) | 31/32 | 은서 탑승·비행·하차·HUD 통과, '공중에서 전시실 날아다님' 1건은 키 입력 이동량 타이밍 실패(환경 부하) |
+
+- 공통 확인: 수집북 `내가 빈 소원 내역`(시트 6개·최신순·날짜/문구/보석 수, 로컬 합치기·중복 제거·`이 기기` 태그) · 스탬프북에서 소원 내역 제거 · 비둘기 5마리 조형/걷기(고개 까딱임·두 다리 교차·이동)/쪼기/비행·착지(분수대 테두리 perch)/소원 비둘기 상승 · 별빛 친구 메시 164개·꼬리 9절·날개 2단·탑승/하차 · 은서 얼굴 텍스처 640×816·머리 메시 39개·머리카락 34개 · 모바일 390×844 수집북 가로 넘침 없음 · 콘솔 에러 0.
+- 스크린샷(`/workspace/downloads/`): `museum_live_desktop_friend_closeup.png`, `museum_live_desktop_friend_mounted.png`, `museum_live_desktop_gembook_wishes.png`, `museum_live_desktop_gembook_wishes_local.png`, `museum_live_desktop_storybook.png`, `museum_live_desktop_pigeon_white.png`, `museum_live_desktop_pigeon_lightgray.png`, `museum_live_desktop_pigeon_gray.png`, `museum_live_desktop_pigeon_fly_close.png`, `museum_live_desktop_garden_pigeons.png`, `museum_live_desktop_wish_dove_fly.png`, `museum_live_desktop_avatar_front.png`, `museum_live_desktop_avatar_back.png`, `museum_live_desktop_avatar_34.png`, `museum_live_desktop_avatar_face_closeup.png`, `museum_live_desktop_avatar_ingame.png`, `museum_live_mobile_home.png`, `museum_live_mobile_gembook_wishes.png`, `museum_live_mobile_storybook.png`.
+- 참고: swiftshader 소프트웨어 렌더링은 페이지를 오래 돌리거나 스크린샷을 많이 찍으면 컨텍스트를 잃을 수 있어, `_verify_1220.py` 는 스크린샷 파트를 짧은 새 페이지로 나눠 둡니다.

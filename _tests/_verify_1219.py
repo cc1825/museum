@@ -47,6 +47,11 @@ async def new_page(p, w, h, touch=False):
     c = await b.new_context(viewport={"width": w, "height": h}, is_mobile=touch, has_touch=touch,
                             device_scale_factor=2 if touch else 1)
     pg = await c.new_page()
+    # 실제 Google Apps Script(시트 '소원'·'이야기')로 검증용 데이터가 전송되지 않게 요청을 가로채 모킹한다
+    async def _mock_apps_script(route):
+        await route.fulfill(status=200, content_type="application/json", body='{"ok":true}')
+    await pg.route("**script.google.com/**", _mock_apps_script)
+    await pg.route("**script.googleusercontent.com/**", _mock_apps_script)
     errs = []
     pg.on("console", lambda m: errs.append(f"[{m.type}] {m.text[:200]}") if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(f"[pageerror] {str(e)[:240]}"))
