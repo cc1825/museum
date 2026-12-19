@@ -869,6 +869,59 @@ body.touch #btn-look { display: none; }
 .gb-garden { font-family: var(--sans); font-size: 11.5px; font-weight: 700; cursor: pointer; color: #241a09; background: var(--gold); border: none; border-radius: 999px; padding: 8px 13px; }
 .gembook .slot, .storybook .slot { margin-top: 12px; font-size: 10px; opacity: .45; text-align: center; }
 
+/* ── 내가 빈 소원 내역 (소원보석 수집북 상단) ───────────── */
+.gb-wishes {
+  position: relative; border-radius: 16px; padding: 13px 14px 12px; margin-bottom: 14px;
+  border: 1px solid rgba(255, 214, 140, .42);
+  background:
+    radial-gradient(120% 90% at 8% 0%, rgba(124, 92, 220, .28), transparent 55%),
+    radial-gradient(90% 80% at 100% 0%, rgba(90, 170, 255, .18), transparent 60%),
+    linear-gradient(160deg, rgba(255, 220, 150, .09), rgba(30, 26, 62, .5));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.22);
+}
+.gw-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 9px; }
+.gw-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gw-dove {
+  width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; font-size: 16px;
+  background: radial-gradient(circle at 34% 28%, #fff6d8, #e8bd62 58%, #8f631d);
+  box-shadow: 0 0 12px rgba(255, 220, 140, .35);
+}
+.gw-title h3 { margin: 0; font-family: var(--serif); font-size: 16px; letter-spacing: -.01em; color: #fff3d6; }
+.gw-sum {
+  font-size: 10.5px; padding: 4px 10px; border-radius: 999px; opacity: .92;
+  background: rgba(255, 214, 140, .12); border: 1px solid rgba(255, 214, 140, .38);
+}
+.gw-sum b { color: #ffdd96; font-size: 12px; }
+.gw-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 336px; overflow-y: auto; padding-right: 2px; }
+.gw-card {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 8px; border-radius: 12px;
+  background: linear-gradient(135deg, rgba(255, 246, 224, .09), rgba(255,255,255,.025));
+  border: 1px solid rgba(255, 226, 168, .2);
+}
+.gw-card:first-child { border-color: rgba(255, 220, 150, .48); background: linear-gradient(135deg, rgba(255, 226, 168, .16), rgba(150, 120, 255, .08)); }
+.gw-no {
+  flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 10.5px; font-weight: 800; color: #3a2607;
+  background: radial-gradient(circle at 34% 28%, #fff5cc, #e7b44e 62%, #a06c1c);
+  box-shadow: 0 1px 3px rgba(0,0,0,.35);
+}
+.gw-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.gw-text { margin: 0; font-size: 12.5px; font-weight: 600; line-height: 1.45; color: #fff7e8; word-break: keep-all; overflow-wrap: anywhere; }
+.gw-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 9.5px; opacity: .72; }
+.gw-meta i { font-style: normal; letter-spacing: .01em; }
+.gw-tag { font-style: normal; font-size: 9px; padding: 1px 6px; border-radius: 999px; border: 1px solid rgba(190, 140, 255, .45); color: #dcc6ff; opacity: .95; }
+.gw-gems {
+  flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px 4px 5px; border-radius: 999px;
+  background: rgba(10, 14, 30, .45); border: 1px solid rgba(150, 205, 255, .35);
+}
+.gw-gems .gb-gem { width: 16px; height: 16px; }
+.gw-gems b { font-size: 12.5px; font-weight: 800; color: #d9efff; line-height: 1; }
+.gw-gems i { font-style: normal; font-size: 9px; opacity: .72; }
+.gw-empty {
+  margin: 2px 0 0; padding: 10px 12px; border-radius: 11px; font-size: 11.5px; line-height: 1.55; opacity: .8;
+  border: 1px dashed rgba(255, 226, 168, .35); background: rgba(255,255,255,.02); word-break: keep-all;
+}
+
 /* 이야기 스탬프북 */
 .sb-cover {
   flex: none; width: 92px; height: 92px; border-radius: 16px; display: flex; flex-direction: column;
@@ -915,6 +968,10 @@ body.touch #btn-look { display: none; }
   .gb-hero-txt h2, .sb-hero-txt h2 { font-size: 20px; }
   .sb-cover { width: 72px; height: 72px; }
   .sb-cover-count b { font-size: 15px; }
+  .gw-title h3 { font-size: 15px; }
+  .gw-list { max-height: 210px; }
+  .gw-text { font-size: 12px; }
+  .gb-wishes { padding: 11px 11px 10px; }
 }
 
 /* 하단 버튼 라벨이 길어져 모바일에서 한 줄에 들어가도록 조정 */

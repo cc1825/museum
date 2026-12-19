@@ -15,7 +15,29 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
   let currentDocent = null;     // { art, zoneName, zoneId }
   let recorder = null;          // 활성 녹음 세션
   let recCleanup = null;        // 받아쓰기(음성인식) 정리용
+  let sheetWishCache = null;    // data/wishes.json — Google 시트 '소원' 탭 스냅샷
+  let sheetWishPromise = null;
 
+  // 시트 '소원' 탭 기록은 data/wishes.json 스냅샷으로 받아 둔다 (living/manifest.json 과 같은 방식)
+  function loadSheetWishes() {
+    if (sheetWishPromise) return sheetWishPromise;
+    sheetWishPromise = fetch('data/wishes.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { wishes: [] }))
+      .then((j) => {
+        const list = Array.isArray(j) ? j : (j.wishes || []);
+        sheetWishCache = list.filter((w) => w && w.text).map((w) => {
+          const ts = w.ts ? new Date(w.ts).getTime() : 0;
+          return {
+            id: String(w.id || `sheet-${ts}-${w.text}`),
+            text: String(w.text), gems: Number(w.gems) || 0,
+            ts: Number.isFinite(ts) ? ts : 0, source: 'sheet'
+          };
+        });
+        return sheetWishCache;
+      })
+      .catch(() => { sheetWishPromise = null; return []; });
+    return sheetWishPromise;
+  }
   const HALL_NAMES = {
     sapphire: { name: '사파이어', color: '#3d6fe6', icon: '💎' },
     ruby: { name: '루비', color: '#d63b58', icon: '💎' },
@@ -624,6 +646,55 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
     return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
   }
 
+  function fmtDateTime(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d)) return '';
+    return `${fmtDate(ts)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  /* ── 내가 빈 소원 내역 (기기 저장 + 구글 시트 '소원' 탭) ───────── */
+  function wishEntries() {
+    const out = [];
+    const seen = new Set();
+    (progress.state.wishes || []).forEach((w) => {
+      if (!w || !w.text) return;
+      out.push({ id: String(w.id || `local-${w.ts}`), text: String(w.text), gems: Number(w.gems) || 0, ts: Number(w.ts) || 0, source: 'local' });
+      seen.add(String(w.id || `local-${w.ts}`));
+    });
+    (sheetWishCache || []).forEach((w) => {
+      if (seen.has(w.id)) return;
+      out.push(w); seen.add(w.id);
+    });
+    return out.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  function wishCardHtml(w, i, total) {
+    const gemKey = HALL_ORDER[i % HALL_ORDER.length];
+    return `<li class="gw-card" data-wish="${escapeAttr(w.id)}" data-source="${w.source}">
+      <span class="gw-no" aria-hidden="true">${total - i}</span>
+      <div class="gw-card-main">
+        <p class="gw-text">${escapeHtml(w.text)}</p>
+        <span class="gw-meta"><i>${fmtDateTime(w.ts)}</i>${w.source === 'local' ? '<em class="gw-tag">이 기기</em>' : ''}</span>
+      </div>
+      <span class="gw-gems" title="분수대에 던진 보석 ${w.gems}개">${gemSvg(gemKey, true)}<b>${w.gems}</b><i>개</i></span>
+    </li>`;
+  }
+
+  function gemWishesHtml() {
+    const wishes = wishEntries();
+    const gemsTotal = wishes.reduce((a, w) => a + (w.gems || 0), 0);
+    return `<section class="gb-wishes" aria-label="내가 빈 소원 내역">
+      <div class="gw-head">
+        <div class="gw-title"><span class="gw-dove" aria-hidden="true">🕊</span><h3>내가 빈 소원 내역</h3></div>
+        <span class="gw-sum">소원 <b>${wishes.length}</b>번 · 바친 보석 <b>${gemsTotal}</b>개</span>
+      </div>
+      ${wishes.length
+        ? `<ol class="gw-list">${wishes.map((w, i) => wishCardHtml(w, i, wishes.length)).join('')}</ol>`
+        : '<p class="gw-empty">아직 빈 소원이 없어요. 정원 소원 분수대에 보석을 던지고 첫 소원을 빌어 보세요! 🕊</p>'}
+    </section>`;
+  }
+
   /* ── 소원보석 수집북 ─────────────────────────────────── */
   function gemBookHtml() {
     const byHall = progress.gemsByHall();
@@ -686,7 +757,7 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
     }).join('');
 
     return `
-      <div class="gembook">
+      <div class="gembook" data-wishes-loaded="${sheetWishCache ? '1' : '0'}">
         ${gemDefs()}
         <div class="gb-hero">
           <div class="gb-hero-badge"><span class="gb-hero-count"><b>${totalGot}</b><i>/${totalArts}</i></span><span class="gb-hero-cap">모은 보석</span></div>
@@ -700,6 +771,7 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
             </div>
           </div>
         </div>
+        ${gemWishesHtml()}
         <div class="gb-chips">${chips}</div>
         ${sections}
         <div class="gb-foot">
@@ -730,6 +802,13 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
     });
     const gb = body.querySelector('.gb-garden');
     if (gb) gb.addEventListener('click', () => { close(); goToZone('garden', true); });
+    // 시트 '소원' 탭 스냅샷이 처음 도착하면 수집북을 한 번 다시 그린다
+    if (!sheetWishCache) {
+      loadSheetWishes().then((list) => {
+        const root = body.querySelector('.gembook');
+        if (root && root.dataset.wishesLoaded !== '1' && Array.isArray(list) && list.length) showGemBook();
+      }).catch(() => {});
+    }
   }
 
   /* ── 이야기 스탬프북 ─────────────────────────────────── */
@@ -787,7 +866,6 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
 
   function storybookHtml() {
     const { local, sheet, all } = storyEntries();
-    const wishes = progress.state.wishes || [];
     const artSet = new Set(all.map((s) => s.artId).filter(Boolean));
     const moving = sheet.filter((s) => s.video).length;
     const stamps = all.map((s, i) => `<span class="sa-stamp sb-sa" style="--st:${s.color};transform:rotate(${(i % 2 ? 5 : -6) + ((i * 3) % 5 - 2)}deg)" title="${escapeAttr(s.title)}"><i>★</i></span>`).join('');
@@ -815,9 +893,7 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
         ${local.length ? local.map(storyCardHtml).join('') : `<div class="empty-note">아직 이 기기에 남긴 이야기가 없어요. 그림을 열어 🎙️ 이야기 녹음으로 첫 도장을 찍어 보세요!</div>`}
         <div class="sb-sec-head"><h3>🎬 미술관에 올라온 이야기</h3><span>시트에 모인 이야기 <b>${sheet.length}</b>개</span></div>
         ${sheet.length ? sheet.map(storyCardHtml).join('') : `<div class="empty-note">아직 미술관에 올라온 이야기가 없어요.</div>`}
-        ${wishes.length ? `<h3>🕊 빌었던 소원</h3>
-          <ul class="wish-log">${wishes.slice().reverse().slice(0, 8).map((w) => `<li>${escapeHtml(w.text)} <i>${new Date(w.ts).toLocaleDateString('ko-KR')}</i></li>`).join('')}</ul>` : ''}
-        <div class="slot">내가 남긴 이야기는 이 기기(localStorage)에, 시트 이야기는 미술관에 모여요 · Google 시트(Apps Script)를 연결하면 여러 기기에서도 모아 볼 수 있어요.</div>
+        <div class="slot">내가 남긴 이야기는 이 기기(localStorage)에, 시트 이야기는 미술관에 모여요 · 빈 소원 내역은 💎 소원보석 수집북에서 볼 수 있어요.</div>
       </div>`;
   }
 
@@ -1004,7 +1080,7 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
         <ul class="help-list">
           <li><b>관찰 퍼즐</b><span>그림을 누르면 도슨트가 열려요. 🔍 관찰 퍼즐을 맞히면 해당 관의 💎 보석을 1개 받아요.</span></li>
           <li><b>비밀 문</b><span>앞방 그림 5개의 퍼즐을 모두 풀면 정면 한쪽 옆의 컨셉 비밀 문이 열려 뒤쪽 방으로 걸어 들어가요. 5관 꽃 온실은 가운데 가벽 양옆의 유리문 두 곳이 열려요. 🖼 자유 관람 모드에서는 문을 누르면 바로 열려요.</span></li>
-          <li><b>소원보석 수집북</b><span>그림 퍼즐로 모은 보석은 관별로 💎 소원보석 수집북에 모여요. 보석 5개(또는 10개)를 가지고 정원 분수대에 가서 던지고 소원을 빌면 비둘기가 날아올라요.</span></li>
+          <li><b>소원보석 수집북</b><span>그림 퍼즐로 모은 보석은 관별로 💎 소원보석 수집북에 모여요. 내가 빈 소원 내역도 이 수집북 위쪽에 차곡차곡 모여요. 보석 5개(또는 10개)를 가지고 정원 분수대에 가서 던지고 소원을 빌면 비둘기가 날아올라요.</span></li>
           <li><b>이야기 녹음</b><span>도슨트의 🎙️ 이야기 녹음으로 제목·메모·목소리를 남기면 📖 이야기 스탬프 도장을 받아요. 📖 이야기 스탬프북 버튼에서 모아 듣고 그림으로 걸어갈 수 있어요.</span></li>
           <li><b>움직이는 그림</b><span>living/작품ID.mp4 가 있는 그림은 벽면 액자에서 움직여요. 도슨트 화면은 언제나 원본 정지 명화예요.</span></li>
           <li><b>별빛 친구</b><span>화면 오른쪽 위에서 날개를 팔랑이며 따라와요. 방에 들어가거나 그림 근처를 지나가면 호기심 질문을 던져요. ✨ 버튼으로 켜고 끌 수 있어요.</span></li>
