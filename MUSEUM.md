@@ -430,7 +430,7 @@ git push origin main && git push origin main:gh-pages
 |---|---|---|
 | `_tests/_verify_1220.py` friend+wishes (로컬 / 라이브 `430302d`) | **15/15 / 15/15** | 슬림화 수치·탑승 좌석·소원 내역 맨 아래·스크롤 21개 |
 | `_tests/_verify_1220.py` avatar+mobile (로컬 / 라이브 `430302d`) | **9/9 / 9/9** | 머리 X 0.82·얼굴 패치 비 0.712·텍스처 640×912(0.702)·모바일 수집북 하단 |
-| `_tests/_verify_poppies.py` (로컬 / 라이브) | **12/12** | 기본 poppies.mp4 → 라디오 story1/2 → poppies-1/2.mp4 → 원래 그림 복귀, 스탬프북 6개, 모바일 라디오 |
-| `_tests/_verify_1219.py` (회귀, 시트 이야기 6개 반영) | VIEW=desktop·docent | 스탬프북 카드 6·배지 6·아테네 학당 living 유지 |
+| `_tests/_verify_poppies.py` (로컬 / 라이브 `f91bf40`) | **12/12 / 12/12** | 기본 poppies.mp4 → 라디오 story1/2 → poppies-1/2.mp4 → 원래 그림 복귀, 스탬프북 6개, 모바일 라디오 |
+| `_tests/_verify_1219.py` (라이브 `f91bf40`, `VIEW=desktop`) | **27/27** | 스탬프북 카드 6·배지 6(도장 4)·《아테네 학당》 living 유지 — 시트 이야기 6개 기대값으로 갱신 |
 - Apps Script 요청은 모든 검증 스크립트에서 `page.route` 로 모킹합니다.
 - 스크린샷(`/workspace/downloads/`): `museum_live_desktop_gembook_wishes_bottom.png`, `museum_live_desktop_gembook_wishes_scroll.png`, `museum_live_desktop_avatar_front.png`, `..._avatar_34.png`, `..._avatar_face_closeup.png`, `..._avatar_back.png`, `..._avatar_ingame.png`, `museum_live_desktop_friend_closeup.png`, `museum_live_mobile_gembook_wishes_bottom.png`, `museum_live_desktop_wall_poppies_default.png`, `..._wall_poppies_story1.png`, `..._wall_poppies_story2.png`, `..._docent_poppies.png`, `museum_live_mobile_docent_poppies.png`, `museum_live_mobile_wall_poppies_story1.png`.

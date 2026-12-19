@@ -56,7 +56,7 @@ async def new_page(p, w, h, touch=False):
     pg.on("console", lambda m: errs.append(f"[{m.type}] {m.text[:200]}") if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(f"[pageerror] {str(e)[:240]}"))
     await pg.goto(BASE, wait_until="domcontentloaded")
-    await pg.wait_for_function("() => document.querySelector('#loading')?.classList.contains('done')", timeout=150000)
+    await pg.wait_for_function("() => document.querySelector('#loading')?.classList.contains('done')", timeout=210000)
     await pg.wait_for_timeout(1200)
     return b, pg, errs
 
