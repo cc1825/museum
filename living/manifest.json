@@ -1,6 +1,6 @@
 {
   "_note": "living/ 폴더의 움직이는 그림. files = 작품 기본 영상(액자에서 자동 재생), stories = 이야기마다 매핑된 영상(도슨트의 '이 작품에 저장한 이야기'에서 라디오로 고르면 벽 액자에서 재생). 시트 녹음 원본은 공개 저장소에 올리지 않고 전사문·메모만 연결한다.",
-  "files": ["great-wave", "mona-lisa", "dance", "school-of-athens"],
+  "files": ["great-wave", "mona-lisa", "dance", "school-of-athens", "poppies"],
   "stories": [
     {
       "id": "sheet-great-wave",
@@ -41,6 +41,26 @@
       "video": "living/school-of-athens.mp4",
       "source": "시트 메모",
       "ts": "2026-12-18"
+    },
+    {
+      "id": "sheet-poppies-1",
+      "art": "poppies",
+      "title": "양귀비꽃 이야기",
+      "memo": "첫 번째 이야기: 양귀비 밭에서 뛰어놀았어요",
+      "transcript": "첫 번째 이야기: 양귀비 밭에서 뛰어놀았어요",
+      "video": "living/poppies-1.mp4",
+      "source": "시트 메모",
+      "ts": "2026-12-20"
+    },
+    {
+      "id": "sheet-poppies-2",
+      "art": "poppies",
+      "title": "양귀비 두 번째 이야기",
+      "memo": "두 번째 이야기: 붉은 꽃이 바람에 춤을 췄어요",
+      "transcript": "두 번째 이야기: 붉은 꽃이 바람에 춤을 췄어요",
+      "video": "living/poppies-2.mp4",
+      "source": "시트 메모",
+      "ts": "2026-12-20"
     }
   ]
 }

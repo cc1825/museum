@@ -398,3 +398,39 @@ git push origin main && git push origin main:gh-pages
 - 공통 확인: 수집북 `내가 빈 소원 내역`(시트 6개·최신순·날짜/문구/보석 수, 로컬 합치기·중복 제거·`이 기기` 태그) · 스탬프북에서 소원 내역 제거 · 비둘기 5마리 조형/걷기(고개 까딱임·두 다리 교차·이동)/쪼기/비행·착지(분수대 테두리 perch)/소원 비둘기 상승 · 별빛 친구 메시 164개·꼬리 9절·날개 2단·탑승/하차 · 은서 얼굴 텍스처 640×816·머리 메시 39개·머리카락 34개 · 모바일 390×844 수집북 가로 넘침 없음 · 콘솔 에러 0.
 - 스크린샷(`/workspace/downloads/`): `museum_live_desktop_friend_closeup.png`, `museum_live_desktop_friend_mounted.png`, `museum_live_desktop_gembook_wishes.png`, `museum_live_desktop_gembook_wishes_local.png`, `museum_live_desktop_storybook.png`, `museum_live_desktop_pigeon_white.png`, `museum_live_desktop_pigeon_lightgray.png`, `museum_live_desktop_pigeon_gray.png`, `museum_live_desktop_pigeon_fly_close.png`, `museum_live_desktop_garden_pigeons.png`, `museum_live_desktop_wish_dove_fly.png`, `museum_live_desktop_avatar_front.png`, `museum_live_desktop_avatar_back.png`, `museum_live_desktop_avatar_34.png`, `museum_live_desktop_avatar_face_closeup.png`, `museum_live_desktop_avatar_ingame.png`, `museum_live_mobile_home.png`, `museum_live_mobile_gembook_wishes.png`, `museum_live_mobile_storybook.png`.
 - 참고: swiftshader 소프트웨어 렌더링은 페이지를 오래 돌리거나 스크린샷을 많이 찍으면 컨텍스트를 잃을 수 있어, `_verify_1220.py` 는 스크린샷 파트를 짧은 새 페이지로 나눠 둡니다.
+
+## 2026-12-20 (2) 소원 내역 맨 아래 · 은서 얼굴 비율/웃는 얼굴 · 별빛 친구 슬림화 · 《양귀비꽃》 이야기 영상 2편 (적용됨)
+
+### ① 소원 빈 내역 → 소원보석 수집북 맨 아래
+- `js/ui.js` `gemBookHtml`: `내가 빈 소원 내역` 섹션을 히어로 아래(5대 관 목록 위)에서 **5대 관 보석 목록 아래·푸터 위(모달 맨 아래)**로 옮겼습니다. 이용 안내 문구도 "이 수집북 맨 아래"로 수정.
+- `css/style.css`: `.gb-wishes` 위아래 여백 조정, `.gw-list` 는 `max-height: 336px`(모바일 210px) + `overflow-y:auto` 내부 스크롤(스크롤바·overscroll-behavior)이라 소원이 쌓여도 목록만 따로 굴려 내려서 보고, 모달 본문(`.modal-body`)도 전체 스크롤됩니다.
+
+### ② 은서 3D 캐릭터 — 얼굴 가로 비율 슬림화 + 웃는 얼굴 텍스처
+- `js/avatar.js`: `head.scale.x = 0.82` — 머리 그룹 하나만 가로 18% 줄여 두개골·얼굴 패치·머리카락·귀·앞머리가 함께 슬림해지고(얼굴 패치 가로 0.156 / 세로 0.22 = 비 0.71, 정면 얼굴 폭 131→107px, 목 연결·옆/뒤 틈 없음) 사진 속 갸름한 얼굴 비율에 맞췄습니다. 피부 재질 `#efc4a1`/`#dfb08d` 로 톤 조정.
+- **웃는 얼굴 텍스처**: 사용자가 보낸 영상 `attachments/2026-12-20/IMG_0041-...mp4`(720×1280, 295프레임)에서 295프레임을 확인해 **18번째 프레임(t=0.60s)** — 정면·환한 미소(이가 보이는 웃음)·라플라시안 선명도 81·밝기 상위권 — 을 골랐습니다. 얼굴만(프레임 좌표 457,378~539,494 = 82×116, 비율 0.703 = 3D 얼굴 패치 비율) 잘라 타원 페더링·감마/화이트밸런스·CLAHE·언샤프한 **`img/candy_face.png` 640×912 RGBA** 로 교체했습니다(`_tools/build_face.py`, 원본 프레임·박스·보정값 기록).
+
+### ③ 별빛 친구 슬림화 (날씬한 눈표범 실루엣)
+- `js/friend.js`: 몸통 3절 x 폭 0.25/0.235/0.195(전 0.35/0.33/0.28 → 몸통 폭 0.70→0.50), z 로 길게 늘인 타원체·마디 고리도 타원 단면에 맞춤. 등 윗면 y=0.40(탑승 0.46m 계약)은 그대로.
+- 머리: 두개골 0.318→0.218(가로), 별도 아래턱·볼(0.125)로 갸름한 턱선, 볼·주둥이·코·입·앞머리 문양을 좁아진 얼굴에 맞춤. 눈은 가늘고 살짝 올라간 **아몬드형 금빛 눈 + 세로 동공**. 머리 폭 0.74→0.475(폭/높이 비 0.91), 귀 0.128→0.092.
+- 앞다리 캡슐 0.086→0.056·발 0.115→0.08, 뒷다리·꼬리(0.155→0.125, 9절 마디 간격 1.06)·지느러미(0.82배)·날개 어깨 위치(±0.29→±0.205) 조정. `body`, `backTop` 추가 노출(검증용). 탑승 검증: 등-엉덩이 간격 0.03m.
+
+### ④ 《양귀비꽃》(poppies) 이야기 2편 — 움직이는 그림
+- 시트 `이야기` 2026-12-20 두 행:
+  - `smxpvyc3rkms` `양귀비꽃 이야기` — "첫 번째 이야기: 양귀비 밭에서 뛰어놀았어요" → `living/poppies-1.mp4`
+  - `smxpvyd8mbvo` `양귀비 두 번째 이야기` — "두 번째 이야기: 붉은 꽃이 바람에 춤을 췄어요" → `living/poppies-2.mp4`
+  - 기본 액자 영상(이야기를 고르지 않았을 때) `living/poppies.mp4`.
+- `living/manifest.json`: `files` 에 `poppies` 추가, `stories` 에 `sheet-poppies-1`·`sheet-poppies-2` 등록(시트 메모만, 녹음 원본 없음). 도슨트 '이 작품에 저장한 이야기' 라디오와 이야기 스탬프북(`미술관에 올라온 이야기` 6개)에 자동으로 나타나고, 라디오를 고르면 벽 액자가 그 영상으로 바뀝니다.
+- 제작 `_tools/poppies_motion.py` (세 파일 모두 960×732 = 원작 비율 1.311, 24fps, 8초, H.264):
+  - **poppies-1**: 원작(1100×839)을 16:9 로 미리 자른(가로 전체 × 세로 y220~839) 그림을 `videos --image` 에 넣어 만든 AI 영상(6초)을 **SIFT 호모그래피로 확인한 정렬(오차 <1px, 300+ inliers)**대로 원작 y≥220 띠에만 합성(경계 y220→300 페더, 위 하늘·나무는 원작 픽셀 그대로). 8초 동안 0→1→0 핑퐁 — 흰 원피스 아이가 양귀비 밭을 뛰어놀고 파란 양산 여인이 따라 걷습니다.
+  - **poppies-2**: 원작 픽셀 그대로 위에 붉은 양귀비(붉은 연결 성분)마다 다른 위상을 주는 원형 춤 + 밭 전체(언덕·나무·서명 제외)로 퍼지는 3회 물결(사인 2중) + 하늘 구름 좌우 드리프트(±9px). 양귀비 모양은 뭉개지지 않고 제자리에서 춤추며 밭이 물결칩니다.
+  - **poppies**: 같은 바람을 더 잔잔하게(1회 물결·작은 진폭) 쓴 기본 영상.
+
+### 검증 (2026-12-20 (2) · 로컬 + 라이브)
+| 스크립트 | 결과 | 내용 |
+|---|---|---|
+| `_tests/_verify_1220.py` friend+wishes (로컬 / 라이브 `430302d`) | **15/15 / 15/15** | 슬림화 수치·탑승 좌석·소원 내역 맨 아래·스크롤 21개 |
+| `_tests/_verify_1220.py` avatar+mobile (로컬 / 라이브 `430302d`) | **9/9 / 9/9** | 머리 X 0.82·얼굴 패치 비 0.712·텍스처 640×912(0.702)·모바일 수집북 하단 |
+| `_tests/_verify_poppies.py` (로컬 / 라이브) | **12/12** | 기본 poppies.mp4 → 라디오 story1/2 → poppies-1/2.mp4 → 원래 그림 복귀, 스탬프북 6개, 모바일 라디오 |
+| `_tests/_verify_1219.py` (회귀, 시트 이야기 6개 반영) | VIEW=desktop·docent | 스탬프북 카드 6·배지 6·아테네 학당 living 유지 |
+- Apps Script 요청은 모든 검증 스크립트에서 `page.route` 로 모킹합니다.
+- 스크린샷(`/workspace/downloads/`): `museum_live_desktop_gembook_wishes_bottom.png`, `museum_live_desktop_gembook_wishes_scroll.png`, `museum_live_desktop_avatar_front.png`, `..._avatar_34.png`, `..._avatar_face_closeup.png`, `..._avatar_back.png`, `..._avatar_ingame.png`, `museum_live_desktop_friend_closeup.png`, `museum_live_mobile_gembook_wishes_bottom.png`, `museum_live_desktop_wall_poppies_default.png`, `..._wall_poppies_story1.png`, `..._wall_poppies_story2.png`, `..._docent_poppies.png`, `museum_live_mobile_docent_poppies.png`, `museum_live_mobile_wall_poppies_story1.png`.

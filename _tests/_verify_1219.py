@@ -106,7 +106,7 @@ async def part_viewport(p, name, w, h, touch, full_shot=True):
     check(f"{name}: 하단 버튼 화면 안·겹침 없음", not info['overflow'] and all(info['btnsIn']) and info['noOverlap'],
           f"bar right={info['bar']['r']} vw={info['vw']}")
     check(f"{name}: 배지 숫자 표시(이야기 {info['storyCount']} · 보석 {info['wishCount']})",
-          info['storyCount'].isdigit() and info['wishCount'].isdigit() and info['storyCount'] == '4'
+          info['storyCount'].isdigit() and info['wishCount'].isdigit() and info['storyCount'] == '6'
           and info['stampsLit'] == 4, f"counts={info['storyCount']}/{info['wishCount']} lit={info['stampsLit']}")
     clip = {"x": max(0, info['bar']['x'] - 8), "y": max(0, info['bar']['y'] - 12),
             "width": min(w, info['bar']['w'] + 16), "height": info['bar']['h'] + 24}
@@ -143,8 +143,8 @@ async def part_viewport(p, name, w, h, touch, full_shot=True):
     check(f"{name}: 스탬프 커버·앨범(도장 {sb['albumStamps']}·빈자리 {sb['blanks']})·통계",
           sb['cover'] and sb['albumStamps'] == sb['cards'] and sb['blanks'] >= 3 and sb['coverCount'].isdigit() and len(sb['stats']) == 3,
           f"stamps={sb['albumStamps']} cards={sb['cards']} blanks={sb['blanks']} stats={sb['stats']}")
-    check(f"{name}: 두 섹션(은서가 지은 이야기 · 미술관에 올라온 이야기)과 시트 이야기 4개",
-          len(sb['secs']) == 2 and sb['sheetCards'] == 4 and sb['cards'] >= 4, json.dumps(sb['secs'], ensure_ascii=False))
+    check(f"{name}: 두 섹션(은서가 지은 이야기 · 미술관에 올라온 이야기)과 시트 이야기 6개",
+          len(sb['secs']) == 2 and sb['sheetCards'] == 6 and sb['cards'] >= 6, json.dumps(sb['secs'], ensure_ascii=False))
     sc = sb['sCard'] or {}
     check(f"{name}: 《아테네 학당 이야기》 카드 — 전사문·태그·들려주기·그림 보러 가기·벽에서 보기",
           bool(sb['sCard']) and '캠프반 어딨어요' in sc.get('trans', '') and sc.get('say') and sc.get('go') and sc.get('wall')
@@ -217,7 +217,7 @@ async def part_viewport(p, name, w, h, touch, full_shot=True):
     await pg.wait_for_timeout(300)
     hud2 = await pg.evaluate(HUD_JS)
     check(f"{name}: 보석 3개 획득 후 배지·도장(이야기 {hud2['storyCount']} · 보석 {hud2['wishCount']})",
-          hud2['storyCount'] == '5' and hud2['wishCount'] == '3' and hud2['stampsLit'] == 4,
+          hud2['storyCount'] == '7' and hud2['wishCount'] == '3' and hud2['stampsLit'] == 4,
           f"{hud2['storyCount']}/{hud2['wishCount']}")
     await click(pg, '#btn-wish', touch)
     await pg.wait_for_timeout(500)
@@ -254,9 +254,9 @@ async def part_viewport(p, name, w, h, touch, full_shot=True):
       cover: document.querySelector('.sb-cover-count b')?.textContent,
       localTitle: document.querySelector('.storybook .story-card[data-kind=local] .story-head b')?.textContent || '',
     })""")
-    check(f"{name}: 내가 남긴 이야기 카드 + 앨범 도장 5개",
-          sb2['local'] == 1 and sb2['sheet'] == 4 and sb2['cards'] == 5 and sb2['album'] == 5 and sb2['del'] == 1
-          and sb2['cover'] == '5' and '입학식' in sb2['localTitle'], json.dumps(sb2, ensure_ascii=False))
+    check(f"{name}: 내가 남긴 이야기 카드 + 앨범 도장 7개",
+          sb2['local'] == 1 and sb2['sheet'] == 6 and sb2['cards'] == 7 and sb2['album'] == 7 and sb2['del'] == 1
+          and sb2['cover'] == '7' and '입학식' in sb2['localTitle'], json.dumps(sb2, ensure_ascii=False))
     await shot(pg, f"museum_{TAG}_{name}_storybook_collected_1219.png")
     await pg.evaluate("() => __museum.ui.close()")
     await pg.wait_for_timeout(200)
