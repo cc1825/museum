@@ -485,4 +485,5 @@ git push origin main && git push origin main:gh-pages
 ### ③ 검증
 - `_tests/_verify_avatar_natural.py` 검사 2건을 새 매핑 기준으로 갱신(앞면 창 ±43°·위 27°~아래 54° 에 피부 바탕 단일색 구멍 ≤ 2% · 입 편차 ≥ 20 · 양 볼·턱 채널차 ≤ 45 · 정면 양옆 머리카락 어두움 · 뒤통수·정수리는 피부 바탕), `_tests/_verify_1220.py` 는 그대로 통과.
 - 로컬: `_verify_avatar_natural.py` **6/6**, `_verify_1220.py ONLY=avatar` **3/3** (holeFrac 0.0056 · mouthDev 70 · cheekMaxCh 25 · chinDiff 37 · hairLum 92/101 · backDev/topDev 0 · 콘솔 에러 0).
-- 스크린샷(`/workspace/downloads/`): `museum_local_avatar_natural_face_closeup.png`, `..._34_closeup.png`, `..._front.png`, `..._34.png`, `..._side.png`, `..._back.png`.
+- 라이브(`https://cc1825.github.io/museum/`, `c19ce6a`): `_verify_avatar_natural.py` **6/6**, `_verify_1220.py ONLY=avatar` **3/3**, 콘솔 에러 0.
+- 스크린샷(`/workspace/downloads/`): `museum_local_*`·`museum_live_*` 각각 `_avatar_natural_face_closeup.png`, `..._34_closeup.png`, `..._front.png`, `..._34.png`, `..._side.png`, `..._back.png`.
