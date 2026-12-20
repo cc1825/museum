@@ -1,4 +1,4 @@
-"""2026-12-20 미술관 검증 — 은서 3D 캐릭터 얼굴 자연 합성 + 단정한 중단발
+"""2026-12-20 미술관 검증 — 은서 3D 캐릭터 얼굴 전체 사진 정사영 역투영 + 단정한 중단발
    실행: BASE=http://127.0.0.1:8781/index.html python3 _tests/_verify_avatar_natural.py
         BASE=https://cc1825.github.io/museum/index.html TAG=live python3 _tests/_verify_avatar_natural.py
 """
@@ -79,13 +79,20 @@ AV_JS = """() => {
     const px = (u, v) => Array.from(ctx.getImageData(Math.round(u * W), Math.round(v * H), 1, 1).data).slice(0, 3);
     const d = (a, b) => Math.round(Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0)));
     const base = px(0.05, 0.5);
-    // 얼굴 사진은 u 0.629~0.871, v(위=theta/π) 0.261~0.878 에 합성돼 있다
-    const fx0 = 0.75 - (1.52 / (2 * Math.PI)), fx1 = 0.75 + (1.52 / (2 * Math.PI));
-    const fy0 = 0.820 / Math.PI, fy1 = (0.820 + 1.938) / Math.PI;
-    const near = 0.012;
-    const corners = [px(fx0 + near, fy0 + near), px(fx1 - near, fy0 + near), px(fx0 + near, fy1 - near), px(fx1 - near, fy1 - near)];
-    const centers = [px(0.75, (fy0 + fy1) / 2), px(0.75, fy0 + (fy1 - fy0) * 0.42), px(0.75, fy0 + (fy1 - fy0) * 0.68)];
-    samples = { base, cornerDev: corners.map(c => d(c, base)), centerDev: centers.map(c => d(c, base)), centerPx: centers };
+    // 얼굴 전체 사진(img/candy_face.png)은 정면 반구(u 0.5~1.0)에 정사영 역투영돼 있다:
+    //   lon=(u-0.75)·360°, lat=(0.5-v)·180°, Y=sin(lat), 사진 세로 t=(0.841-Y)/1.943
+    //   → 이마·앞머리(위 27°~)부터 양 볼·턱·목(아래 54°)까지, 좌우 ±43°(u 0.63~0.87) 창 안이 사진으로 꽉 찬다.
+    let hole = 0, tot = 0;
+    for (let u = 0.63; u <= 0.87; u += 0.005) for (let v = 0.35; v <= 0.80; v += 0.005) {
+      tot++; if (d(px(u, v), base) < 6) hole++;
+    }
+    const P = { mouth: px(0.75, 0.65), cheekL: px(0.705, 0.61), cheekR: px(0.795, 0.61), chin: px(0.75, 0.80),
+                hairL: px(0.60, 0.55), hairR: px(0.90, 0.55), back: px(0.45, 0.5), top: px(0.75, 0.15) };
+    samples = { base, holeFrac: +(hole / tot).toFixed(4), mouthDev: d(P.mouth, base),
+                cheekMaxCh: Math.max(...[P.cheekL, P.cheekR].flatMap(c => c.map((x, i) => Math.abs(x - base[i])))),
+                chinDiff: Math.max(...P.chin.map((x, i) => Math.abs(x - base[i]))),
+                hairLum: Math.max(...P.hairL), hairRLum: Math.max(...P.hairR), hairDev: Math.min(d(P.hairL, base), d(P.hairR, base)),
+                backDev: d(P.back, base), topDev: d(P.top, base), P };
   }
   let skinBody = 0, skinSoftN = 0;
   A.root.traverse(o => { if (o.isMesh && o.material && o.material.color) { const h = o.material.color.getHexString(); if (h === 'd7aa93') skinBody++; if (h === 'c99c86') skinSoftN++; } });
@@ -114,14 +121,18 @@ async def main():
         await pg.wait_for_timeout(1800)
 
         av = await pg.evaluate(AV_JS)
-        check("은서 머리 전체 캔버스 텍스처(2048×1024) — 얼굴 사진 합성, 별도 반투명 가면 패치 없음",
+        check("은서 머리 전체 캔버스 텍스처(2048×1024) — 얼굴 전체 사진 정사영 역투영, 별도 반투명 가면 패치 없음",
               av["skullFound"] and av["canvasTex"] and av["texW"] == 2048 and av["texH"] == 1024
               and av["transparentFace"] == 0,
               json.dumps({k: av[k] for k in ("skullFound", "texW", "texH", "canvasTex", "transparentFace")}))
         sm = av["samples"] or {}
-        check("얼굴 가장자리는 피부 바탕색에 자연스럽게 페더링(모서리 편차 ≤ 12) · 얼굴 중앙은 이목구비로 구분(편차 ≥ 20)",
-              bool(sm) and max(sm["cornerDev"]) <= 12 and max(sm["centerDev"]) >= 20,
-              json.dumps({k: sm.get(k) for k in ("base", "cornerDev", "centerDev")}))
+        check("얼굴 앞면 전체(±43°·위 27°~아래 54°)가 사진으로 덮임 — 피부 바탕 단일색 구멍 ≤ 2%, 입·이목구비 편차 ≥ 20",
+              bool(sm) and sm["holeFrac"] <= 0.02 and sm["mouthDev"] >= 20,
+              json.dumps({k: sm.get(k) for k in ("holeFrac", "mouthDev")}))
+        check("얼굴 전체 사진 그대로 — 양 볼·턱은 #d7aa93 계열(best 채널차 ≤ 45)·정면 양옆 머리 윤곽은 어두운 머리카락, 뒤통수·정수리는 피부 바탕",
+              bool(sm) and sm["cheekMaxCh"] <= 45 and sm["chinDiff"] <= 45 and sm["hairLum"] <= 130 and sm["hairRLum"] <= 130
+              and sm["hairDev"] >= 60 and sm["backDev"] == 0 and sm["topDev"] == 0,
+              json.dumps({k: sm.get(k) for k in ("cheekMaxCh", "chinDiff", "hairLum", "hairRLum", "hairDev", "backDev", "topDev")}))
         check("피부·머리 메시 정리 — 머리 메시 6개(피부 3 + 윗머리 캡·앞머리 밴드·단발 셸 3)·머리카락 3덩어리 한 재질·가닥 캡슐 0개",
               av["headMeshes"] == 6 and av["hairCount"] == 3 and av["hairMatCount"] == 1 and av["capsuleHair"] == 0
               and av["hairTypes"].count("LatheGeometry") == 1,
