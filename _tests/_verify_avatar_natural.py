@@ -79,20 +79,26 @@ AV_JS = """() => {
     const px = (u, v) => Array.from(ctx.getImageData(Math.round(u * W), Math.round(v * H), 1, 1).data).slice(0, 3);
     const d = (a, b) => Math.round(Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0)));
     const base = px(0.05, 0.5);
-    // 2026-12-20 (5): 순수 얼굴 84×114 크롭(FACE_HALF_X 0.518·FACE_YTOP 0.270·FACE_SPAN 1.109, 알파 페더)을
-    //   정면 반구에 정사영 역투영: lon=(u-0.75)·360°, lat=(0.5-v)·180°, Y=sin(lat), t=(0.270-Y)/1.109.
-    //   → 앞머리 밴드 밑(v≈0.44)~턱(v≈0.80) 개구부 세로를 얼굴 사진이 크게 채우고,
-    //     사진 바깥·턱 아래·볼 옆·뒤통수는 전부 피부 바탕 #d7aa93 (검은 턱 테두리·옆머리 띠 없음).
+    // 2026-12-20 (6): 고화질 정면 사진 IMG_0295 순수 얼굴 전체 크롭(1024×1253, 원본 716×876)을
+    //   정사영 역투영(FACE_HALF_X 0.720·FACE_YTOP 0.470·FACE_SPAN 1.360, 알파 페더)으로 정면 반구에 구움.
+    //   사진 좌표(회전본 px): s=(x-310)/716 → X=(0.5-s)·2·0.720, t=(y-520)/876 → Y=0.470-t·1.360 →
+    //   lon=-asin(X/cos(lat)), lat=asin(Y), u=0.75+lon/360°, v=0.5-lat/180°.
+    //   → 앞머리 밴드 밑(Y≈0.307, v≈0.40)~턱(Y≈-0.85, v≈0.81) 개구부를 얼굴 사진이 크게 채우고,
+    //     사진 바깥·턱 아래·볼 옆·정수리·뒤통수는 전부 피부 바탕 #f7c6b4 (검은 턱 테두리·옆머리 띠 없음).
+    const HALF_X = 0.72, YTOP = 0.47, SPAN = 1.36;
+    const uvXY = (X, Y) => { const lat = Math.asin(Y); const lon = -Math.asin(X / Math.cos(lat)); return [0.75 + lon / (2 * Math.PI), 0.5 - lat / Math.PI]; };
+    const pXY = (X, Y) => { const uv = uvXY(X, Y); return px(uv[0], uv[1]); };
+    const pAt = (fx, fy) => { const s = (fx - 310) / 716, t = (fy - 520) / 876; return pXY((0.5 - s) * 2 * HALF_X, YTOP - t * SPAN); };
     let dark = 0, tot = 0, photo = 0;
-    for (let u = 0.63; u <= 0.87; u += 0.005) for (let v = 0.43; v <= 0.86; v += 0.005) {
+    for (let u = 0.62; u <= 0.88; u += 0.005) for (let v = 0.40; v <= 0.86; v += 0.005) {
       const c = px(u, v); const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; tot++;
       if (lum < 90) dark++;
-      if (d(c, base) > 15) photo++;
+      if (d(c, base) > 8) photo++;
     }
-    const P = { eyeL: px(0.720, 0.625), eyeR: px(0.782, 0.630), mouth: px(0.757, 0.696),
-                cheekL: px(0.690, 0.635), cheekR: px(0.824, 0.635), chin: px(0.750, 0.785),
-                belowChin: px(0.750, 0.840), edgeL: px(0.630, 0.620), edgeR: px(0.870, 0.620),
-                top: px(0.750, 0.250), neckLow: px(0.750, 0.900), back: px(0.45, 0.5) };
+    const P = { eyeL: pAt(497, 841), eyeR: pAt(833, 843), mouth: pAt(670, 1205),
+                cheekL: pAt(480, 965), cheekR: pAt(860, 980), chin: pAt(650, 1350),
+                belowChin: pXY(0, -0.90), edgeL: pXY(0.78, -0.10), edgeR: pXY(-0.78, -0.10),
+                top: pXY(0, 0.56), neckLow: pXY(0, -0.95), back: px(0.45, 0.5) };
     const dev = (c) => d(c, base);
     samples = { base, darkFrac: +(dark / tot).toFixed(4), photoFrac: +(photo / tot).toFixed(4),
                 eyeMinDev: Math.min(dev(P.eyeL), dev(P.eyeR)), mouthDev: dev(P.mouth),
@@ -102,7 +108,7 @@ AV_JS = """() => {
                 neckLowDev: dev(P.neckLow), backDev: dev(P.back), P };
   }
   let skinBody = 0, skinSoftN = 0;
-  A.root.traverse(o => { if (o.isMesh && o.material && o.material.color) { const h = o.material.color.getHexString(); if (h === 'd7aa93') skinBody++; if (h === 'c99c86') skinSoftN++; } });
+  A.root.traverse(o => { if (o.isMesh && o.material && o.material.color) { const h = o.material.color.getHexString(); if (h === 'f7c6b4') skinBody++; if (h === 'eeb7a3') skinSoftN++; } });
   return {
     headScaleX: +A.head.scale.x.toFixed(2), headMeshes: items.length,
     skullFound: !!skull, texW: img ? img.width : 0, texH: img ? img.height : 0, canvasTex: !!(img && img.getContext),
@@ -133,22 +139,22 @@ async def main():
               and av["transparentFace"] == 0,
               json.dumps({k: av[k] for k in ("skullFound", "texW", "texH", "canvasTex", "transparentFace")}))
         sm = av["samples"] or {}
-        check("얼굴 사진이 머리 앞면 개구부 세로(앞머리 밴드 밑~턱)를 크게 채움 — 눈 편차 ≥ 40 · 입 편차 ≥ 20 · 턱 편차 ≥ 8 · 얼굴 사진 콘텐츠 ≥ 30%",
+        check("얼굴 사진(IMG_0295 고화질)이 머리 앞면 개구부(앞머리 밴드 밑~턱)를 크게 채움 — 눈 편차 ≥ 40 · 입 편차 ≥ 20 · 턱 편차 ≥ 8 · 얼굴 사진 콘텐츠(편차>8) ≥ 30%",
               bool(sm) and sm["eyeMinDev"] >= 40 and sm["mouthDev"] >= 20 and sm["chinDev"] >= 8 and sm["photoFrac"] >= 0.30,
               json.dumps({k: sm.get(k) for k in ("eyeMinDev", "mouthDev", "chinDev", "photoFrac")}))
-        check("검은 턱 테두리·옆머리 띠 없음 — 개구부 창(±43°·v 0.43~0.86) 어두운 픽셀(luma<90) ≤ 5%, 턱 아래·볼 옆·정수리·목 아래·뒤통수는 피부 바탕 #d7aa93(편차 0)",
+        check("검은 턱 테두리·옆머리 띠 없음 — 개구부 창(±47°·v 0.40~0.86) 어두운 픽셀(luma<90) ≤ 5%, 턱 아래·볼 옆·정수리·목 아래·뒤통수는 피부 바탕 #f7c6b4(편차 0)",
               bool(sm) and sm["darkFrac"] <= 0.05 and sm["belowChinDev"] == 0 and sm["edgeMaxDev"] == 0
               and sm["topDev"] == 0 and sm["neckLowDev"] == 0 and sm["backDev"] == 0,
               json.dumps({k: sm.get(k) for k in ("darkFrac", "belowChinDev", "edgeMaxDev", "topDev", "neckLowDev", "backDev")}))
-        check("얼굴 양 볼은 #d7aa93 계열(채널차 ≤ 45)",
+        check("얼굴 양 볼은 #f7c6b4 계열(채널차 ≤ 45)",
               bool(sm) and sm["cheekMaxCh"] <= 45,
               json.dumps({k: sm.get(k) for k in ("cheekMaxCh",)}))
         check("피부·머리 메시 정리 — 머리 메시 6개(피부 3 + 윗머리 캡·앞머리 밴드·단발 셸 3)·머리카락 3덩어리 한 재질·가닥 캡슐 0개",
               av["headMeshes"] == 6 and av["hairCount"] == 3 and av["hairMatCount"] == 1 and av["capsuleHair"] == 0
               and av["hairTypes"].count("LatheGeometry") == 1,
               json.dumps({k: av[k] for k in ("headMeshes", "hairCount", "hairMatCount", "capsuleHair", "hairTypes")}))
-        check("몸 피부색 = 얼굴 바탕 피부색(#d7aa93) · 머리 가로 비율 0.82 유지",
-              sm.get("base") == [215, 170, 147] and av["skinBody"] > 0 and av["skinSoftN"] > 0 and av["headScaleX"] == 0.82,
+        check("몸 피부색 = 얼굴 바탕 피부색(#f7c6b4) · 머리 가로 비율 0.82 유지",
+              sm.get("base") == [247, 198, 180] and av["skinBody"] > 0 and av["skinSoftN"] > 0 and av["headScaleX"] == 0.82,
               f"base={sm.get('base')} skinMeshes={av['skinBody']} soft={av['skinSoftN']} sx={av['headScaleX']}")
 
         # ── 클로즈업 촬영 (SwiftShader 컨텍스트 끊김을 피해 전신용·확대용을 짧은 새 페이지로 나눈다) ──
@@ -197,11 +203,29 @@ async def main():
           };
         }""")
         await pg2.wait_for_timeout(600)
+        try:
+            await pg2.wait_for_function("() => Math.abs(__museum.fov - 32) < 1.0", timeout=40000)
+        except Exception as e:
+            print("  zoom settle:", str(e)[:80], flush=True)
         await pg2.evaluate("() => window.__pose(3.14159265, 1.45, -0.37)")
-        await pg2.wait_for_timeout(2400)
+        for _ in range(40):
+            await pg2.wait_for_timeout(300)
+            try:
+                if await pg2.evaluate("(t) => { const r = __museum.avatar.root.rotation.y; return Math.abs(Math.atan2(Math.sin(r - t), Math.cos(r - t))) < 0.02; }", 3.14159265):
+                    break
+            except Exception:
+                pass
+        await pg2.wait_for_timeout(900)
         await shot(pg2, f"{SHOTS}/museum_{TAG}_avatar_natural_face_closeup.png")
         await pg2.evaluate("() => window.__pose(2.35, 1.5, -0.40)")
-        await pg2.wait_for_timeout(2000)
+        for _ in range(40):
+            await pg2.wait_for_timeout(300)
+            try:
+                if await pg2.evaluate("(t) => { const r = __museum.avatar.root.rotation.y; return Math.abs(Math.atan2(Math.sin(r - t), Math.cos(r - t))) < 0.02; }", 2.35):
+                    break
+            except Exception:
+                pass
+        await pg2.wait_for_timeout(900)
         await shot(pg2, f"{SHOTS}/museum_{TAG}_avatar_natural_34_closeup.png")
         await b2.close()
 

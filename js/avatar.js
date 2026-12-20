@@ -1,12 +1,12 @@
 // avatar.js — 은서(Candy) 3D 캐릭터
 //   단정한 검정 중단발(일자 앞머리 + 안으로 감기는 단발 셸) · 은서 얼굴 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
-//   얼굴은 img/candy_face.png (2026-12-20 (5): 영상 attachments/2026-12-20/IMG_0041 18번째 프레임 t=0.60s 에서
-//   **순수 얼굴만**(이마 헤어라인~턱끝, 양 볼) 84×114 타이트 크롭 → 512×695 RGBA, 타원 알파 페더,
+//   얼굴은 img/candy_face.png (2026-12-20 (6): 고화질 정면 사진 attachments/2026-12-20/IMG_0295...jpg 1536×2048 에서
+//   **순수 얼굴 전체**(이마·눈썹·눈·코·입·양 볼·턱선) 716×876 크롭 → 1024×1253 RGBA, 기울기 2.6° 보정·타원 알파 페더,
 //   _tools/build_face.py)을 머리 구체 정면에 **정사영(orthographic) 역투영**으로 구워 넣는다:
 //   구면 equirect 캔버스의 각 픽셀(lon,lat) → 구면 위 정면 좌표 X=-sin(lon)cos(lat), Y=sin(lat) →
 //   사진 좌표로 역산해 샘플링하므로, 정면에서 볼 때 사진의 비율이 1:1 그대로 유지된다(잡아늘어짐 없음).
 //   사진은 머리 앞면 개구부(앞머리 아래 ~ 턱끝, 양 볼)를 크게 채우고, 사진 바깥(볼 바깥·턱 아래·귀·뒤통수)은
-//   전부 3D 피부색(#d7aa93)이 드러난다 — 턱 아래·옆머리의 검은 띠 없이 화사한 살색.
+//   전부 3D 피부색(#f7c6b4 — 새 사진의 화사한 복숭아빛 살구색)이 드러난다 — 턱 아래·옆머리의 검은 띠 없이 화사한 살색.
 //   걷기(팔·다리 스윙) / 서 있을 때 숨쉬기·고개 돌리기 / 벤치에 앉기 / 별빛 친구 등에 올라타기 자세.
 import * as THREE from '../vendor/three.module.js';
 
@@ -29,9 +29,9 @@ export function createCandyAvatar(scene) {
   root.add(bob);
 
   // ── 재질 ────────────────────────────────────────────
-  // 피부톤은 얼굴 사진(candy_face.png)의 볼·이마 살색(≈205,158,138)에 맞춘다 (2026-12-20: 얼굴·목·팔·다리 한 톤)
-  const skin = std({ color: '#d7aa93', roughness: 0.62, metalness: 0.0 });
-  const skinSoft = std({ color: '#c99c86', roughness: 0.7 });
+  // 피부톤은 얼굴 사진(candy_face.png, IMG_0295 — 장면 조명 아래에서 환한 복숭아빛 살구색으로 렌더되는 톤)과 통일한다 (2026-12-20 (6): 얼굴·목·팔·다리 한 톤)
+  const skin = std({ color: '#f7c6b4', roughness: 0.62, metalness: 0.0 });
+  const skinSoft = std({ color: '#eeb7a3', roughness: 0.7 });
   const topMat = std({ color: '#7fc9ec', roughness: 0.62 });      // 하늘색 상의
   const skirtMat = std({ color: '#5fb3dd', roughness: 0.6, side: THREE.DoubleSide });
   const white = std({ color: '#fdfcf8', roughness: 0.6 });
@@ -142,20 +142,22 @@ export function createCandyAvatar(scene) {
   head.scale.x = HEAD_X;
   torso.add(head);
 
-  // ── 머리 전체 피부 텍스처 (2026-12-20 (5): 순수 얼굴 타이트 사진을 정사영 역투영) ─────────
-  //  머리 구체 전체용 equirect 캔버스(2048×1024)에 피부 바탕(#d7aa93)을 깔고, 정면 반구
+  // ── 머리 전체 피부 텍스처 (2026-12-20 (6): 고화질 정면 사진 IMG_0295 순수 얼굴 전체를 정사영 역투영) ─────────
+  //  머리 구체 전체용 equirect 캔버스(2048×1024)에 피부 바탕(#f7c6b4)을 깔고, 정면 반구
   //  (u 0.5~1.0)의 각 픽셀을 구면 위 정면 좌표로 바꿔 img/candy_face.png(순수 얼굴 사진, 알파 페더)에서 샘플링한다.
   //   · SphereGeometry 정면(-z)은 u=0.75. lon=(u-0.75)·2π, lat=(0.5-v)·π,
   //     구면 위 정면 좌표 X=-sin(lon)·cos(lat) (월드 +x = 보는 사람 왼쪽), Y=sin(lat).
   //   · 사진: 가로 s∈[0,1] → X ∈ ±FACE_HALF_X (1:1 비율), 세로 t∈[0,1] → Y = FACE_YTOP - t·FACE_SPAN.
-  //     → 정면에서 볼 때 사진이 잡아늘려지지 않고 그대로 보이며, 사진 맨 위(이마 헤어라인)는 3D 앞머리 밴드
-  //       밑선(Y≈0.192) 뒤에 살짝 숨고, 맨 아래(턱끝)는 목이 시작되는 Y≈-0.84 에 닿아 개구부 세로를 꽉 채운다.
-  //   · 사진 바깥(알파 0)은 캔버스 피부 바탕(#d7aa93) 그대로 → 볼 바깥·턱 아래·귀·뒤통수는 밝은 살색.
-  const SKIN_HEX = '#d7aa93';           // 몸 피부·목·팔 재질과 같은 톤 (#d7aa93 = 215,170,147)
+  //     → 정면에서 볼 때 사진이 잡아늘려지지 않고 그대로 보이며, 사진 맨 위(이마 헤어라인 위)는 3D 앞머리 밴드
+  //       밑선(Y≈0.307) 뒤·윗머리 캡 뒤에 숨고, 맨 아래(턱끝)는 목이 시작되는 Y≈-0.85 에 닿아 개구부 세로를 꽉 채운다.
+  //   · 사진 바깥(알파 0)은 캔버스 피부 바탕(#f7c6b4) 그대로 → 볼 바깥·턱 아래·귀·뒤통수는 밝은 살색.
+  const SKIN_HEX = '#f7c6b4';           // 몸 피부·목·팔 재질과 같은 톤 (#f7c6b4 = 247,198,180 환한 복숭아빛 살구색)
   const HEAD_TEX_W = 2048, HEAD_TEX_H = 1024;
-  const FACE_HALF_X = 0.545;           // 사진 가로 절반이 덮는 구면 X (1:1 기준 0.518 에 가로 +5% 여유를 둬 개구부를 더 넓게 채움)
-  const FACE_YTOP = 0.270;             // 사진 맨 위(이마 헤어라인)의 Y=sin(lat) — 3D 앞머리 밴드 밑선(0.192) 뒤에 숨는다
-  const FACE_SPAN = 1.109;             // 사진 세로 전체가 덮는 Y 길이 (아래 끝 -0.839 = 목 시작 높이, 구 바닥 -1 위)
+  // 2026-12-20 (6) 새 사진(IMG_0295, 크롭 716×876 비율 0.817) 기준 정사영 역투영 상수:
+  //  화면 비율 = (2·HALF_X·0.82) / (SPAN·1.04) = 0.817 → 사진 비율과 1:1 (잡아늘림 없음).
+  const FACE_HALF_X = 0.720;           // 사진 가로 절반이 덮는 구면 X (좌우 ±358px = 얼굴 양 볼 끝)
+  const FACE_YTOP = 0.470;             // 사진 맨 위(이마 헤어라인 위)의 Y=sin(lat) — 3D 앞머리 밴드·윗머리 뒤에 숨는다
+  const FACE_SPAN = 1.360;             // 사진 세로 전체가 덮는 Y 길이 (아래 끝 -0.890 = 턱끝이 목 시작 높이에 닿는다)
   const headCanvas = document.createElement('canvas');
   headCanvas.width = HEAD_TEX_W; headCanvas.height = HEAD_TEX_H;
   const hctx = headCanvas.getContext('2d');
@@ -176,7 +178,7 @@ export function createCandyAvatar(scene) {
     const src = fx.getImageData(0, 0, FW, FH).data;
     const out = hctx.createImageData(HEAD_TEX_W, HEAD_TEX_H);
     const od = out.data;
-    const SK = [215, 170, 147];          // #d7aa93
+    const SK = [247, 198, 180];          // #f7c6b4
     for (let i = 0, n = HEAD_TEX_W * HEAD_TEX_H; i < n; i++) { od[i * 4] = SK[0]; od[i * 4 + 1] = SK[1]; od[i * 4 + 2] = SK[2]; od[i * 4 + 3] = 255; }
     const W = HEAD_TEX_W, H = HEAD_TEX_H;
     const PI = Math.PI;
@@ -240,8 +242,9 @@ export function createCandyAvatar(scene) {
   crown.scale.set(1.03, 1.055, 1.045);
   crown.position.set(0, 0.1, -0.001);
   head.add(crown);
-  // ② 일자 앞머리 — 이마 위를 따라 둥근 아치로 내려오는 프린지 밴드 (밑선 y≈0.127, 눈썹 위)
-  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.1292, 32, 10, -Math.PI / 2 - 1.15, 2.30, 0.90, 0.50), hairD);
+  // ② 앞머리 밴드 — 이마 위쪽에만 얹히는 프린지 (2026-12-20 (6): 밑선 y≈0.137 → 구면 Y≈0.307, 사진 이마 y≈625 —
+  //    눈썹(사진 y≈705~770)을 가리지 않고 이마 위에만 자연스럽게 걸친다)
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.1292, 32, 10, -Math.PI / 2 - 1.15, 2.30, 0.90, 0.396), hairD);
   fringe.scale.set(1.03, 1.055, 1.045);
   fringe.position.set(0, 0.1, -0.001);
   head.add(fringe);
