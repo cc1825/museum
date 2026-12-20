@@ -1,7 +1,8 @@
 // avatar.js — 은서(Candy) 3D 캐릭터
-//   검정 중단발(어깨선) · 은서 웃는 얼굴 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
+//   단정한 검정 중단발(일자 앞머리 + 안으로 감기는 단발 셸) · 은서 웃는 얼굴 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
 //   얼굴은 img/candy_face.png (2026-12-20: 영상 attachments/2026-12-20/IMG_0041 18번째 프레임 t=0.60s 의
-//   환하게 웃는 얼굴을 0.703 비율로 타원 페더링·톤보정한 텍스처, _tools/build_face.py)를 머리 앞면 곡면에 매핑한다.
+//   환하게 웃는 얼굴을 0.703 비율로 타원 페더링·톤보정한 텍스처, _tools/build_face.py)를 머리 전체 피부
+//   캔버스 텍스처의 정면에 넓은 페더링으로 녹여 구면 UV 에 직접 매핑한다(가면처럼 뜨지 않게).
 //   걷기(팔·다리 스윙) / 서 있을 때 숨쉬기·고개 돌리기 / 벤치에 앉기 / 별빛 친구 등에 올라타기 자세.
 import * as THREE from '../vendor/three.module.js';
 
@@ -24,11 +25,9 @@ export function createCandyAvatar(scene) {
   root.add(bob);
 
   // ── 재질 ────────────────────────────────────────────
-  // 피부톤은 얼굴 사진(candy_face.png)의 살색과 이어지도록 따뜻한 살구빛으로 맞춘다 (2026-12-20 웃는 얼굴 텍스처 기준)
-  const skin = std({ color: '#efc4a1', roughness: 0.62, metalness: 0.0 });
-  const skinSoft = std({ color: '#dfb08d', roughness: 0.7 });
-  const hair = std({ color: '#1a1412', roughness: 0.56, metalness: 0.08 });
-  const hairHi = std({ color: '#2c211c', roughness: 0.52, metalness: 0.1 });
+  // 피부톤은 얼굴 사진(candy_face.png)의 볼·이마 살색(≈205,158,138)에 맞춘다 (2026-12-20: 얼굴·목·팔·다리 한 톤)
+  const skin = std({ color: '#d7aa93', roughness: 0.62, metalness: 0.0 });
+  const skinSoft = std({ color: '#c99c86', roughness: 0.7 });
   const topMat = std({ color: '#7fc9ec', roughness: 0.62 });      // 하늘색 상의
   const skirtMat = std({ color: '#5fb3dd', roughness: 0.6, side: THREE.DoubleSide });
   const white = std({ color: '#fdfcf8', roughness: 0.6 });
@@ -133,119 +132,101 @@ export function createCandyAvatar(scene) {
   const head = new THREE.Group();
   head.position.y = 0.375;             // 몸통 기준 목 위
   // 얼굴 가로 비율(2026-12-20): 사진(IMG_9416) 속 은서의 갸름한 얼굴 비율에 맞춰
-  //  머리 전체(두개골·얼굴 사진 패치·머리카락·귀·앞머리)의 X 폭을 18% 줄여 타원형으로 만든다.
-  //  head 그룹 하나만 줄여서 머리카락·얼굴 패치·목 연결부가 어긋나 틈이 생기지 않는다.
+  //  머리 전체(두개골·얼굴 텍스처·머리카락·귀)의 X 폭을 18% 줄여 타원형으로 만든다.
+  //  head 그룹 하나만 줄여서 머리카락·얼굴·목 연결부가 어긋나 틈이 생기지 않는다.
   const HEAD_X = 0.82;
   head.scale.x = HEAD_X;
   torso.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.116, 22, 18), skin);
+  // ── 머리 전체 피부 텍스처 (2026-12-20: 얼굴 마스크 제거) ─────────────────
+  //  얼굴 사진(img/candy_face.png)을 별도 반투명 패치로 얹으면 색·밝기가 달라 가면처럼 보였다.
+  //  대신 머리 구체 전체용 캔버스 텍스처를 만들어, 사진의 볼·이마 피부톤과 같은 균일한 살구색
+  //  바탕 위에 정면 얼굴을 넓은 타원 페더링으로 녹여 구면 UV 에 직접 매핑한다.
+  //  → 얼굴 테두리가 없어지고 두개골·볼·턱이 한 재질(피부)로 자연스럽게 이어진다.
+  const SKIN_HEX = '#d7aa93';           // candy_face.png 볼·이마 피부톤 샘플(≈205,158,138)을 밝힌 톤
+  const HEAD_TEX_W = 2048, HEAD_TEX_H = 1024;
+  const FACE_PHI = 1.52, FACE_THETA0 = 0.820, FACE_THETA = 1.938;  // 구면 위 얼굴 영역(rad)
+  const headCanvas = document.createElement('canvas');
+  headCanvas.width = HEAD_TEX_W; headCanvas.height = HEAD_TEX_H;
+  const hctx = headCanvas.getContext('2d');
+  hctx.fillStyle = SKIN_HEX; hctx.fillRect(0, 0, HEAD_TEX_W, HEAD_TEX_H);
+  const headTex = new THREE.CanvasTexture(headCanvas);
+  headTex.colorSpace = THREE.SRGBColorSpace;
+  headTex.anisotropy = 4;
+  const headMat = std({ map: headTex, roughness: 0.62, metalness: 0.0 });
+
+  // 얼굴 사진을 불러오면 페더링해서 머리 텍스처 정면(구면 UV u=0.75, -z)에 합성한다
+  new THREE.TextureLoader().load('img/candy_face.png', (faceTexLoaded) => {
+    const faceImg = faceTexLoaded.image;
+    const FW = 640, FH = 912;
+    const fc = document.createElement('canvas'); fc.width = FW; fc.height = FH;
+    const fx = fc.getContext('2d');
+    try { fx.filter = 'brightness(1.15) contrast(0.86) saturate(0.88)'; } catch (_) { /* noop */ }
+    fx.drawImage(faceImg, 0, 0, FW, FH);
+    fx.filter = 'none';
+    // 가장자리 페더링 — 사진 자체 알파 페더(0.84~1.0)에 더해 0.58~1.0 구간을 넓게 투명하게
+    fx.globalCompositeOperation = 'destination-in';
+    fx.save(); fx.translate(FW / 2, FH / 2); fx.scale(1, FH / FW);
+    const fg = fx.createRadialGradient(0, 0, 0, 0, 0, FW / 2);
+    fg.addColorStop(0.0, 'rgba(0,0,0,1)');
+    fg.addColorStop(0.58, 'rgba(0,0,0,1)');
+    fg.addColorStop(0.80, 'rgba(0,0,0,0.62)');
+    fg.addColorStop(1.0, 'rgba(0,0,0,0)');
+    fx.fillStyle = fg; fx.beginPath(); fx.arc(0, 0, FW / 2, 0, Math.PI * 2); fx.fill();
+    fx.restore();
+    // 사진의 어두운 그림자를 피부색으로 20% 부드럽게 메워(fill light) — 이목구비는 남기고 얼굴 전체 톤을 피부 바탕과 맞춘다
+    fx.globalCompositeOperation = 'source-atop';
+    fx.globalAlpha = 0.42; fx.fillStyle = SKIN_HEX; fx.fillRect(0, 0, FW, FH);
+    fx.globalAlpha = 1; fx.globalCompositeOperation = 'source-over';
+    // SphereGeometry: x=-r cos(u·2π) sinθ, z=r sin(u·2π) sinθ, uv.y=1-θ/π → 정면(-z)은 u=0.75
+    const uW = FACE_PHI / (2 * Math.PI), u0 = 0.75 - uW / 2;
+    const theta0 = FACE_THETA0, theta1 = FACE_THETA0 + FACE_THETA;
+    hctx.drawImage(fc, u0 * HEAD_TEX_W, (theta0 / Math.PI) * HEAD_TEX_H,
+      uW * HEAD_TEX_W, ((theta1 - theta0) / Math.PI) * HEAD_TEX_H);
+    headTex.needsUpdate = true;
+  });
+
+  // 두개골 — 머리 전체가 하나의 피부 텍스처(얼굴 합성 포함)
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.116, 40, 28), headMat);
   skull.scale.set(1.0, 1.04, 0.96);
   skull.position.set(0, 0.1, -0.004);
   head.add(skull);
   // 귀
   for (const s of [-1, 1]) {
     const ear = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), skinSoft);
-    ear.scale.set(0.55, 0.95, 0.75);
-    ear.position.set(s * 0.112, 0.092, -0.004);
+    ear.scale.set(0.45, 0.82, 0.65);
+    ear.position.set(s * 0.102, 0.088, -0.004);
     head.add(ear);
   }
 
-  // ── 얼굴 사진 텍스처 ────────────────────────────────
-  //  사진에서 얼굴만 타원형으로 부드럽게 페더링해 만든 img/candy_face.png 를
-  //  머리 앞면 곡면(구면 패치, 캐릭터 정면은 -z)에 매핑한다. 가장자리는 알파 페더링으로
-  //  아래 피부(모델 살색)와 자연스럽게 이어진다.
-  const faceTex = new THREE.TextureLoader().load('img/candy_face.png');
-  faceTex.colorSpace = THREE.SRGBColorSpace;
-  faceTex.anisotropy = 4;
-  const FACE_PHI = 1.52, FACE_THETA0 = 0.820, FACE_THETA = 1.938;
-  const faceGeo = new THREE.SphereGeometry(0.1172, 32, 24,
-    -Math.PI / 2 - FACE_PHI / 2, FACE_PHI, FACE_THETA0, FACE_THETA);
-  const faceMat = std({
-    map: faceTex, transparent: true, depthWrite: false, roughness: 0.62, metalness: 0.0,
-    emissive: new THREE.Color('#ffffff'), emissiveMap: faceTex, emissiveIntensity: 0.22,
-    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
-  });
-  const faceMesh = new THREE.Mesh(faceGeo, faceMat);
-  faceMesh.scale.set(1.0, 1.04, 0.96);
-  faceMesh.position.set(0, 0.1, -0.004);
-  faceMesh.renderOrder = 3;
-  head.add(faceMesh);
-
-  // ── 검정 중단발(어깨선) + 시스루 앞머리 + 레이어드 끝 ──────────────────
-  // 1) 윗머리·이마 덮개: 정수리에서 이마 헤어라인(y≈0.155)까지 둥글게 덮는 머리 모자
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.1268, 28, 16, 0, Math.PI * 2, 0, 1.16), hair);
-  crown.scale.set(1.03, 1.05, 1.04);
+  // ── 검정 중단발 — 매끈하고 단정한 일체형 (2026-12-20 재조형) ──────────────
+  //  조각조각 난 가닥(캡슐 16개 앞머리·구슬 9개 밑단) 대신 매끈한 한 덩어리 실루엣으로:
+  //  ① 둥근 윗머리·뒤통수 캡  ② 이마를 따라 부드러운 아치로 내려오는 일자 앞머리 밴드
+  //  ③ 밑단이 살짝 안쪽으로 감기는 중단발 셸(Lathe)  ④ 관자놀이 연결. 모두 같은 재질이라 이음새가 없다.
+  const hairD = std({ color: '#1a1412', roughness: 0.56, metalness: 0.08, side: THREE.DoubleSide });
+  // ① 윗머리·뒤통수 캡 — 정수리에서 이마 헤어라인(y≈0.135)까지 매끈하게
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.1278, 40, 24, 0, Math.PI * 2, 0, 1.18), hairD);
+  crown.scale.set(1.03, 1.055, 1.045);
   crown.position.set(0, 0.1, -0.001);
   head.add(crown);
-  // 2) 뒤통수 둥근 볼륨 (뒤 반구)
-  const backVol = new THREE.Mesh(new THREE.SphereGeometry(0.127, 22, 14, 0, Math.PI, 0.05, Math.PI * 0.72), hair);
-  backVol.position.set(0, 0.102, 0.004);
-  head.add(backVol);
-  // 3) 뒤·옆·관자놀이를 감싸 어깨선까지 내려오는 중단발 커튼 (뒤 240° — 얼굴 앞면만 열어 둔다)
-  const bobCurtain = new THREE.Mesh(new THREE.CylinderGeometry(0.119, 0.132, 0.214, 34, 1, true, -2.094, 4.189), hair);
-  bobCurtain.position.set(0, 0.055, 0.003);
-  head.add(bobCurtain);
-  // 헤어라인 모서리(관자놀이)를 둥글게 잇는 머리 조각
-  for (const s of [-1, 1]) {
-    const temple = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), hair);
-    temple.scale.set(0.56, 0.9, 0.95);
-    temple.position.set(s * 0.1, 0.128, -0.012);
-    head.add(temple);
-  }
-  // 4) 뺨 옆을 따라 어깨선까지 내려오는 단발 옆머리 (얼굴은 가리지 않게 바깥쪽에)
-  for (const s of [-1, 1]) {
-    const sideLock = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 12), hair);
-    sideLock.scale.set(0.5, 1.72, 0.95);
-    sideLock.position.set(s * 0.116, 0.03, -0.006);
-    head.add(sideLock);
-    const sideLayer = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 12), hairHi);
-    sideLayer.scale.set(0.55, 1.6, 1.0);
-    sideLayer.position.set(s * 0.117, -0.002, 0.03);
-    head.add(sideLayer);
-  }
-  // 5) 밑단 레이어드 (어깨선을 따라 컬이 살짝 바깥으로)
-  for (let k = 0; k < 9; k++) {
-    const ang = -1.62 + k * (3.24 / 8);             // 뒤(+z) 기준 ±93°
-    const r = 0.121 + (k % 2) * 0.008;
-    const lock = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 10), k % 2 ? hair : hairHi);
-    lock.scale.set(1.0, 1.75, 0.85);
-    lock.position.set(Math.sin(ang) * r, -0.048 - (k % 2) * 0.006, Math.cos(ang) * r + 0.003);
-    lock.rotation.y = ang;
-    lock.rotation.x = 0.22;                          // 끝이 살짝 바깥으로 말림
-    head.add(lock);
-  }
-  // 6) 시스루 앞머리 — 이마 표면을 따라 가늘고 성기게 흘러내리는 잔머리 가닥들
-  const foreZ = (x, y) => -0.004 - 0.96 * Math.sqrt(Math.max(0.0001, 0.1178 * 0.1178 - x * x - ((y - 0.1) / 1.04) ** 2)) - 0.0022;
-  // [꼭대기 x, 끝 x, 끝 y, 굵기]
-  const bangStrands = [
-    [0.006, -0.006, 0.122, 0.9], [0.004, -0.026, 0.134, 0.8], [0.010, 0.012, 0.116, 1.0],
-    [0.016, 0.034, 0.128, 0.85], [0.02, 0.052, 0.137, 0.9], [0.026, 0.068, 0.122, 0.8],
-    [-0.008, -0.046, 0.128, 0.85], [-0.016, -0.064, 0.138, 0.8], [0.026, 0.088, 0.140, 1.2],
-    [-0.01, -0.09, 0.140, 1.2], [-0.002, -0.07, 0.116, 0.8], [0.016, 0.074, 0.114, 0.8],
-    [0.008, -0.034, 0.144, 0.7], [0.014, 0.044, 0.144, 0.7], [-0.004, -0.054, 0.147, 0.7], [0.02, 0.06, 0.146, 0.7]
+  // ② 일자 앞머리 — 이마 위를 따라 둥근 아치로 내려오는 프린지 밴드 (밑선 y≈0.127, 눈썹 위)
+  const fringe = new THREE.Mesh(new THREE.SphereGeometry(0.1292, 32, 10, -Math.PI / 2 - 1.15, 2.30, 0.90, 0.50), hairD);
+  fringe.scale.set(1.03, 1.055, 1.045);
+  fringe.position.set(0, 0.1, -0.001);
+  head.add(fringe);
+  // ③ 중단발 셸 — 뒤·옆 258°를 감싸 어깨선까지, 밑단은 살짝 안쪽으로 감긴 둥근 일자 컷
+  const bobProfile = [
+    new THREE.Vector2(0.109, -0.060),   // 밑단 안쪽 끝
+    new THREE.Vector2(0.119, -0.052),
+    new THREE.Vector2(0.128, -0.022),
+    new THREE.Vector2(0.1305, 0.020),
+    new THREE.Vector2(0.128, 0.070),
+    new THREE.Vector2(0.123, 0.110),
+    new THREE.Vector2(0.1205, 0.152)    // 윗부분은 캡 아래로 숨는다
   ];
-  bangStrands.forEach(([xt, xb, yb, thick], i) => {
-    const yt = 0.153;
-    const mx = (xt + xb) / 2, my = (yt + yb) / 2;
-    const dx = xb - xt, dy = yb - yt;
-    const L = Math.hypot(dx, dy);
-    const strand = new THREE.Mesh(new THREE.CapsuleGeometry(0.0034 * thick, Math.max(0.01, L - 0.008), 3, 5), i % 3 === 0 ? hair : hairHi);
-    strand.scale.set(1.35, 1, 0.5);
-    strand.position.set(mx, my, foreZ(mx, my) - 0.0006);
-    strand.rotation.z = Math.atan2(-dx, dy);
-    strand.rotation.x = -0.18;
-    head.add(strand);
-  });
-  // 머리 윤기
-  const shine = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), std({
-    color: '#8e7a6c', roughness: 0.25, metalness: 0.3, transparent: true, opacity: 0.2
-  }));
-  shine.scale.set(1.5, 0.42, 0.6);
-  shine.position.set(-0.03, 0.194, -0.094);
-  shine.rotation.x = -0.55;
-  head.add(shine);
-
+  const bobShell = new THREE.Mesh(new THREE.LatheGeometry(bobProfile, 40, -2.26, 4.52), hairD);
+  bobShell.position.set(0, 0, 0.004);
+  head.add(bobShell);
   // ── 발밑 그림자 ─────────────────────────────────────
   const shadowTex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64;

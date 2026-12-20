@@ -10,6 +10,8 @@ export const LOOK_SENS = {
   drag: 0.0028,    // rad / CSS px (마우스 드래그)
   touch: 0.0048,   // rad / CSS px (오른쪽 절반 터치 드래그)
 };
+// 방향키(← → ↑ ↓) 시점 회전 속도 (rad / s) — 누르고 있는 동안 매 프레임 addLook 으로 쌓여 mouse 와 같은 player.look() 클램프를 거친다
+const KEY_LOOK_SPEED = { yaw: 1.9, pitch: 1.25 };
 export const FOV = { base: 60, zoom: 32, wheel: 0.03, rate: 14 };
 
 const JOY_R = 54;        // 플로팅 조이스틱 노브 최대 이동 반경(px)
@@ -28,7 +30,9 @@ export function createInput({ canvas, camera, player, input, isTouch = false, on
   const state = { fov: FOV.base, fovTarget: FOV.base, locked: false, hoverT: 0 };
   const pending = { x: 0, y: 0 };                       // 아직 적용하지 않은 시선 회전량(rad) — 관성 꼬리
   const keyMove = { forward: false, back: false, left: false, right: false, run: false, up: false, down: false };
+  const keyLook = { left: false, right: false, up: false, down: false };
   const stick = { x: 0, y: 0, active: false };
+  const isTypingTarget = (el) => !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName || ''));
 
   camera.fov = FOV.base;
   camera.updateProjectionMatrix();
@@ -50,20 +54,24 @@ export function createInput({ canvas, camera, player, input, isTouch = false, on
   /* ── 키보드 ──────────────────────────────────────────── */
   const keys = Object.create(null);
   function syncKeys() {
-    keyMove.forward = !!(keys.KeyW || keys.ArrowUp);
-    keyMove.back = !!(keys.KeyS || keys.ArrowDown);
-    keyMove.left = !!(keys.KeyA || keys.ArrowLeft);
-    keyMove.right = !!(keys.KeyD || keys.ArrowRight);
+    // WASD = 걷기 이동, 방향키 = 시점 회전 (2026-12-20 사용자 요청)
+    keyMove.forward = !!keys.KeyW;
+    keyMove.back = !!keys.KeyS;
+    keyMove.left = !!keys.KeyA;
+    keyMove.right = !!keys.KeyD;
     keyMove.run = !!(keys.ShiftLeft || keys.ShiftRight);
     keyMove.up = !!(keys.Space || keys.KeyE);
     keyMove.down = !!(keys.KeyQ || keys.KeyZ);
+    keyLook.left = !!keys.ArrowLeft;
+    keyLook.right = !!keys.ArrowRight;
+    keyLook.up = !!keys.ArrowUp;
+    keyLook.down = !!keys.ArrowDown;
     applyMove();
   }
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape') { exitLock(); return; }   // 브라우저 기본 동작이 없는 환경(웹뷰·헤드리스)까지 함께 처리
     if (e.code === 'KeyR') { resetZoom(); return; }
-    const tag = e.target && e.target.tagName;
-    if (tag && /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (isTypingTarget(e.target)) return;              // 입력창(도슨트 메모·소원·녹음 메모)에서는 방향키·문자키를 시점/이동으로 먹지 않는다
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     keys[e.code] = true;
     syncKeys();
@@ -280,6 +288,12 @@ export function createInput({ canvas, camera, player, input, isTouch = false, on
   }
 
   function update(dt) {
+    // 방향키 시점 회전 — ← → 좌우(yaw), ↑ ↓ 상하(pitch). 모달이나 입력창에 포커스가 있으면 회전하지 않는다.
+    if (!modalOpen() && !isTypingTarget(document.activeElement)) {
+      const ky = (keyLook.right ? 1 : 0) - (keyLook.left ? 1 : 0);
+      const kp = (keyLook.down ? 1 : 0) - (keyLook.up ? 1 : 0);
+      if (ky || kp) addLook(ky * KEY_LOOK_SPEED.yaw * dt, kp * KEY_LOOK_SPEED.pitch * dt);
+    }
     flushLook(dt);
 
     if (Math.abs(state.fov - state.fovTarget) > 0.02) {
@@ -307,6 +321,6 @@ export function createInput({ canvas, camera, player, input, isTouch = false, on
     get fovTarget() { return state.fovTarget; },
     fovNow,
     _debug: () => ({ pts: pts.size, pinch: !!pinch, look: !!touchLook,
-      stick: { ...stick }, pending: { ...pending }, lastTouch }),
+      stick: { ...stick }, pending: { ...pending }, lastTouch, keyLook: { ...keyLook } }),
   };
 }

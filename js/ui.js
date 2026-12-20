@@ -1052,15 +1052,19 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
     });
   }
 
+  const PORTAL_URL = 'https://kaylakang2323.github.io/La-Galerie-de-Candy/';
   function showPortal(portal, zoneName) {
+    const url = (portal && portal.url) || PORTAL_URL;
     open(`
-      <div class="simple">
+      <div class="simple portal">
         <div class="kicker" style="font-size:10px;letter-spacing:.16em;color:var(--gold)">${escapeHtml(zoneName || '정원')} · 포털</div>
         <h2>${escapeHtml(portal.title)}</h2>
         <div class="tag">${escapeHtml(portal.tagline)}</div>
         <p>${escapeHtml(portal.note)}</p>
-        <p style="opacity:.6;font-size:12px">은서가 그린 그림과 우리가 함께 만든 이야기 작품을 한 방에 모으는 개인전관입니다. 관장은 은서, 큐레이터는 엄마.</p>
-        <div class="slot">🔗 연결 자리 — 개인전 페이지 주소가 준비되면 이 문에 그대로 연결됩니다.</div>
+        <div class="portal-actions">
+          <a class="portal-go" href="${escapeHtml(url)}" target="_blank" rel="noopener">🚪 개인전 보러 가기 →</a>
+          <a class="portal-same" href="${escapeHtml(url)}">같은 창에서 열기</a>
+        </div>
       </div>
     `);
   }
@@ -1074,7 +1078,8 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
           <li><b>시선 고정</b><span>화면을 한 번 클릭하면 마우스를 누르지 않고 움직이기만 해도 둘러봅니다. ESC 로 해제.</span></li>
           <li><b>드래그</b><span>클릭해서 끌어도 둘러보기 (시선 고정 없이 쓰는 방식)</span></li>
           <li><b>확대</b><span>마우스 휠을 굴려 그림을 당겨 보기 · R 키나 더블클릭으로 초기화</span></li>
-          <li><b>이동</b><span>W A S D 또는 방향키, Shift 로 빨리 걷기</span></li>
+          <li><b>이동</b><span>W A S D 로 걷기, Shift 로 빨리 걷기</span></li>
+          <li><b>시점</b><span>방향키 ← → 좌우 · ↑ ↓ 상하, 또는 마우스로 둘러보기</span></li>
         </ul>
         <p><b style="color:var(--gold)">방탈출 · 보석 · 별빛 친구</b></p>
         <ul class="help-list">

@@ -20,13 +20,13 @@ git push origin main && git push origin main:gh-pages
 │   ├── builders.js         로툰다 · 5관 스위트(앞방+비밀 문+뒷방) · 테마별 조명/장식 · 정원
 │   ├── doors.js            컨셉 비밀 문 5종 + 개방 애니메이션 + 보석 소켓
 │   ├── friend.js           날아다니는 3D 별빛 날개 친구(피규어 사진 기준 눈표범 얼굴·몸통 3절·마디 꼬리 9절·부채꼬리 끝·2단 깃털 날개·별/초승달/금빛 점)
-│   ├── avatar.js           은서(Candy) 3D 캐릭터 — 사진 얼굴 텍스처(img/candy_face.png)·검정 중단발·시스루 앞머리·하늘색 원피스, 걷기/숨쉬기/앉기/올라타기 자세
+│   ├── avatar.js           은서(Candy) 3D 캐릭터 — 머리 전체 캔버스 텍스처(사진 얼굴 합성)·단정한 검정 중단발(일자 앞머리+단발 셸)·하늘색 원피스, 걷기/숨쉬기/앉기/올라타기 자세
 │   ├── flight.js           🪽 별빛 타기 — 탑승·상승·공중 비행(2.2~3.8m)·벽 경계·착지
 │   ├── fountain.js         소원 분수대 — 던진 보석(물속 반짝임) + 비둘기 5마리(머리까닥 걷기·쪼기·두리번·분수대 테두리/공중 비행) + 소원 비둘기
 │   ├── living.js           living/{작품ID}.mp4 → 벽면 액자 VideoTexture 재생/원본 토글
 │   ├── progress.js         localStorage 진행(퍼즐·보석·던진 보석·소원·이야기) + Apps Script POST hook
 │   ├── config.js           APPS_SCRIPT_URL 설정
-│   ├── ui.js               도슨트(원본 감상·해설·읽어주기) · 관찰 퍼즐 · 녹음 · 스토리북 · 소원 모달 · 코스
+│   ├── ui.js               도슨트(원본 감상·해설·읽어주기) · 관찰 퍼즐 · 녹음 · 스토리북 · 소원 모달 · 코스 · 은서 개인전 포털
 │   ├── controls.js · input.js · minimap.js(10실 평면도) · geometry.js · textures.js
 ├── data/
 │   ├── artworks.json       50점: kid/adult 해설 + puzzle{q, options, answer, hint} + hallKey
@@ -434,3 +434,30 @@ git push origin main && git push origin main:gh-pages
 | `_tests/_verify_1219.py` (라이브 `f91bf40`, `VIEW=desktop`) | **27/27** | 스탬프북 카드 6·배지 6(도장 4)·《아테네 학당》 living 유지 — 시트 이야기 6개 기대값으로 갱신 |
 - Apps Script 요청은 모든 검증 스크립트에서 `page.route` 로 모킹합니다.
 - 스크린샷(`/workspace/downloads/`): `museum_live_desktop_gembook_wishes_bottom.png`, `museum_live_desktop_gembook_wishes_scroll.png`, `museum_live_desktop_avatar_front.png`, `..._avatar_34.png`, `..._avatar_face_closeup.png`, `..._avatar_back.png`, `..._avatar_ingame.png`, `museum_live_desktop_friend_closeup.png`, `museum_live_mobile_gembook_wishes_bottom.png`, `museum_live_desktop_wall_poppies_default.png`, `..._wall_poppies_story1.png`, `..._wall_poppies_story2.png`, `..._docent_poppies.png`, `museum_live_mobile_docent_poppies.png`, `museum_live_mobile_wall_poppies_story1.png`.
+
+## 2026-12-20 (3) 정원 은서 개인전 포털 연결 · 방향키 시점 회전 · 은서 얼굴 합성/단정한 중단발 (적용됨)
+
+### ① 정원 포털 → 은서의 개인전 (La Galerie de Candy)
+- `data/museum-layout.json` 정원 `portal` 에 `url`(`https://kaylakang2323.github.io/La-Galerie-de-Candy/`)을 넣고 `note` 를 "은서가 그린 그림과 우리가 함께 만든 이야기 작품을 한 방에 모으는 개인전관이에요. 관장은 은서, 큐레이터는 엄마. 문을 누르면 개인전 페이지가 새 창에서 열려요." 로 정리. 미술관 안에 다른 미연결 개인전 포털은 없었습니다(정원 portal 한 곳).
+- `js/builders.js`: 포털 아치 표지판 `coming soon` → `OPEN · 지금 관람하기 →`.
+- `js/ui.js` `showPortal`: "연결 자리" 점선 슬롯을 없애고, 큰 CTA `a.portal-go`(개인전 URL · `target="_blank" rel="noopener"` — 실제 링크 이동이라 모바일 Safari 팝업 차단에 걸리지 않음)와 "같은 창에서 열기"(`a.portal-same`, target 없음) 링크를 넣었습니다. `css/style.css` `.portal-actions`·`.portal-go`·`.portal-same`.
+
+### ② 방향키 = 시점 회전, WASD = 이동
+- `js/input.js`: `ArrowLeft/ArrowRight` = 좌우 yaw, `ArrowUp/ArrowDown` = 상하 pitch. 누르는 동안 `KEY_LOOK_SPEED = { yaw: 1.9, pitch: 1.25 }` rad/s 로 `addLook` → 마우스와 같은 `player.look()` 클램프(±1.15, 앉은 자리 ±0.55). `WASD` 걷기 이동 유지.
+- 모달이 열려 있거나 `input`/`textarea`/`select`·contentEditable 에 포커스가 있으면 방향키 시점 회전·이동을 먹지 않습니다.
+- 안내 문구: 하단 `#hint` 에 "방향키 시점" 추가, 이용 안내에 `시점 — 방향키 ← → 좌우 · ↑ ↓ 상하, 또는 마우스로 둘러보기` / `이동 — W A S D 로 걷기, Shift 로 빨리 걷기` 로 정리.
+
+### ③ 은서 3D 캐릭터 — 얼굴 마스크 제거·자연 합성 + 단정한 중단발
+- `js/avatar.js` 재조형. 이전에는 별도 반투명 얼굴 패치가 밝은 두개골 위에 얹혀 색·경계가 달라 가면처럼 보였고, 머리카락은 앞머리 가닥 캡슐 16개·밑단 구슬 9개 등 22개 메시로 조각조각 나 있었습니다.
+- **머리 전체 피부 캔버스 텍스처 2048×1024**: 사진에서 샘플한 볼·이마 피부톤 `#d7aa93` 으로 바탕을 채우고 `img/candy_face.png` 를 0.58~1.0rad 넓은 타원 페더링 + 42% 피부색 fill-light 해서 구면 UV 정면(u=0.75, -z)에 직접 합성 → 두개골(Sphere 40×28)이 이 텍스처 하나를 씁니다(가면 테두리·별도 패치 없음). 목·팔·다리의 `skin` 도 `#d7aa93`, `skinSoft` `#c99c86` 로 같은 톤.
+- **머리카락 3덩어리 한 재질(`#1a1412`, DoubleSide)**: ① 윗머리·뒤통수 캡(Sphere, theta 0~1.18) ② 일자 앞머리 밴드(Sphere 밴드 theta 0.90~1.40, 정면 ±1.15rad — 끝이 단발 셸 속으로 감김) ③ 밑단이 안쪽으로 살짝 감기는 중단발 셸(Lathe, 뒤·옆 258°, y −0.06~0.152). 머리 메시 6개(피부 3 + 머리 3), 가닥 캡슐 0개.
+- `_tests/_verify_1220.py` 의 은서 아바타 검사 2건은 새 구조(머리 전체 캔버스 텍스처·머리 메시 6개·머리 가로 비 0.788) 기준으로 갱신했습니다.
+
+### 검증 (2026-12-20 (3) · 로컬)
+| 스크립트 | 결과 | 내용 |
+|---|---|---|
+| `_tests/_verify_portal_controls.py` (로컬) | **26/26** | 정원 포털 URL·표지·확인 카드·새 창 이동(데스크톱/모바일) · ArrowLeft/Right/Up/Down 시점만 회전(위치 유지) · pitch 클램프 ±1.15 · W/D 이동 유지 · 모달·입력창 포커스 예외 · 콘솔 에러 0 |
+| `_tests/_verify_avatar_natural.py` (로컬) | **5/5** | 머리 전체 캔버스 텍스처 2048×1024·반투명 가면 패치 0 · 가장자리 페더(모서리 편차 0, 중앙 편차 23) · 머리 메시 6개(머리 3덩어리 한 재질·캡슐 0) · 피부톤 일치(#d7aa93)·머리 X 0.82 · 콘솔 에러 0 |
+| `_tests/_verify_1220.py` `ONLY=avatar` (로컬) | **3/3** | 갱신한 은서 아바타 회귀 검사 + 콘솔 에러 0 |
+- 스크린샷(`/workspace/downloads/`): `museum_local_desktop_portal_scene.png`, `museum_local_desktop_portal_modal.png`, `museum_local_mobile_portal_modal.png`, `museum_local_desktop_portal_gallery_tab.png`, `museum_local_avatar_natural_front.png`, `..._34.png`, `..._side.png`, `..._back.png`, `..._face_closeup.png`, `..._34_closeup.png` (+ `_crop.png` 확대 크롭).
+- 참고: SwiftShader 소프트웨어 렌더링은 프레임이 느려 방향키 검증은 회전량/이동량이 목표에 닿을 때까지 누르는 방식으로 확인했고, 아바타 확대 컷은 컨텍스트 소실을 피해 새 페이지에서 촬영했습니다.

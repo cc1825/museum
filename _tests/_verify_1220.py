@@ -584,27 +584,24 @@ async def part_avatar(p):
     av = await pg.evaluate("""() => {
       const A = __museum.avatar;
       let face = null, hair = 0;
-      A.head.traverse(o => { if (o.isMesh && o.material && o.material.map && o.material.transparent) face = o; });
+      A.head.traverse(o => { if (o.isMesh && o.material && o.material.map) face = o; });   // 2026-12-20: 머리 전체 캔버스 텍스처(얼굴 합성) — 별도 반투명 패치 없음
       A.head.traverse(o => { if (o.isMesh && o.material && o.material.color) { const h = o.material.color.getHexString(); if (h === '1a1412' || h === '2c211c') hair++; } });
       const img = face && face.material.map.image;
-      return { hasFace: !!face, texW: img ? img.naturalWidth || img.width : 0, texH: img ? img.naturalHeight || img.height : 0,
+      return { hasFace: !!face, canvasTex: !!(img && img.getContext), texW: img ? img.naturalWidth || img.width : 0, texH: img ? img.naturalHeight || img.height : 0,
         hairMeshes: hair, headMeshes: (() => { let c = 0; A.head.traverse(o => { if (o.isMesh) c++; }); return c; })(),
         facePos: face ? face.position.toArray().map(v => +v.toFixed(3)) : null };
     }""")
-    check(f"은서 웃는 얼굴 사진 텍스처 매핑(텍스처 {av['texW']}x{av['texH']}·비율 {round(av['texW'] / max(1, av['texH']), 3)}·머리 메시 {av['headMeshes']}개·머리카락 {av['hairMeshes']}개)",
-          av['hasFace'] and av['texW'] >= 600 and av['texH'] >= 880 and abs(av['texW'] / max(1, av['texH']) - 0.70) < 0.03 and av['hairMeshes'] >= 20 and av['headMeshes'] >= 25, json.dumps(av))
+    check(f"은서 웃는 얼굴 사진 텍스처 매핑(머리 캔버스 텍스처 {av['texW']}x{av['texH']}·머리 메시 {av['headMeshes']}개·머리카락 {av['hairMeshes']}개)",
+          av['hasFace'] and av['canvasTex'] and av['texW'] >= 1024 and av['texH'] >= 512 and av['hairMeshes'] >= 3 and av['headMeshes'] >= 6, json.dumps(av))
     avslim = await pg.evaluate("""() => { const A = __museum.avatar;
-      let face = null; A.head.traverse(o => { if (o.isMesh && o.material && o.material.map && o.material.transparent) face = o; });
-      const V = A.root.position.constructor; A.root.updateWorldMatrix(true, true);
-      face.geometry.computeBoundingBox(); const b = face.geometry.boundingBox;
-      let mn = [1e9, 1e9], mx = [-1e9, -1e9];
-      for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) {
-        const v = new V(x, y, z).applyMatrix4(face.matrixWorld); mn = [Math.min(mn[0], v.x), Math.min(mn[1], v.y)]; mx = [Math.max(mx[0], v.x), Math.max(mx[1], v.y)]; }
+      let skull = null; A.head.traverse(o => { if (o.isMesh && o.material && o.material.map) skull = o; });
+      const gw = 2 * (skull.geometry.parameters.radius || 0.116) * skull.scale.x * A.head.scale.x;
+      const gh = 2 * (skull.geometry.parameters.radius || 0.116) * skull.scale.y;
       return { sx: +A.head.scale.x.toFixed(2), sy: +A.head.scale.y.toFixed(2), parentOk: A.head.parent === A.torso,
-        faceW: +(mx[0] - mn[0]).toFixed(3), faceH: +(mx[1] - mn[1]).toFixed(3), faceRatio: +((mx[0] - mn[0]) / (mx[1] - mn[1])).toFixed(3) };
+        faceW: +gw.toFixed(3), faceH: +gh.toFixed(3), faceRatio: +(gw / gh).toFixed(3) };
     }""")
-    check(f"은서 얼굴 가로 비율 슬림화 — 머리 X 스케일 {avslim['sx']} · 얼굴 패치 가로 {avslim['faceW']} / 세로 {avslim['faceH']} (비 {avslim['faceRatio']}) · 목 위에 연결",
-          avslim['sx'] <= 0.86 and avslim['sy'] == 1 and avslim['parentOk'] and 0.64 <= avslim['faceRatio'] <= 0.74, json.dumps(avslim))
+    check(f"은서 얼굴 가로 비율 슬림화 — 머리 X 스케일 {avslim['sx']} · 머리 가로 {avslim['faceW']} / 세로 {avslim['faceH']} (비 {avslim['faceRatio']}) · 목 위에 연결",
+          avslim['sx'] <= 0.86 and avslim['sy'] == 1 and avslim['parentOk'] and 0.76 <= avslim['faceRatio'] <= 0.82, json.dumps(avslim))
     # 게임 속 3인칭 모습
     await shot(pg, f"museum_{TAG}_{name}_avatar_ingame.png")
     # 클로즈업용: 1인칭 카메라 앞에 세워서 촬영

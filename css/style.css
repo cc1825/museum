@@ -320,6 +320,21 @@ body.locked #scene { cursor: none; }
   margin-top: 16px; border: 1px dashed rgba(255,255,255,.28); border-radius: 12px;
   padding: 16px; font-size: 12px; opacity: .55; text-align: center;
 }
+.portal-actions { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 18px; }
+.simple a.portal-go {
+  display: block; text-align: center; text-decoration: none;
+  font-family: var(--sans); font-size: 14px; font-weight: 700; letter-spacing: .01em;
+  color: #241a09; background: var(--gold); border-radius: 12px; padding: 13px 16px;
+  box-shadow: 0 6px 18px rgba(217,178,113,.22);
+  transition: background .2s, transform .15s;
+}
+.simple a.portal-go:hover { background: #e8c98c; }
+.simple a.portal-go:active { transform: scale(.985); }
+.simple a.portal-same {
+  align-self: center; font-family: var(--sans); font-size: 11.5px; color: var(--paper);
+  opacity: .6; text-decoration: underline; text-underline-offset: 2px; padding: 4px 8px;
+}
+.simple a.portal-same:hover { opacity: .9; }
 .help-list { font-size: 12.5px; line-height: 1.9; opacity: .85; padding-left: 0; list-style: none; }
 .help-list li { display: flex; gap: 10px; }
 .help-list b { color: var(--gold); width: 96px; flex: none; font-weight: 600; }

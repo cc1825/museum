@@ -1004,8 +1004,8 @@ function buildGarden(ctx, slot, mats, deps) {
   sc2.font = 'italic 400 34px Georgia,serif';
   sc2.fillStyle = '#a2647a';
   sc2.fillText(portal.tagline, 320, 150);
-  sc2.font = '400 20px system-ui,sans-serif'; sc2.fillStyle = '#9b8d92';
-  sc2.fillText('coming soon', 320, 186);
+  sc2.font = '600 22px "Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif'; sc2.fillStyle = '#7a3f52';
+  sc2.fillText('OPEN · 지금 관람하기 →', 320, 188);
   const stex = new THREE.CanvasTexture(signCanvas); stex.colorSpace = THREE.SRGBColorSpace;
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.82),
     new THREE.MeshBasicMaterial({ map: stex, toneMapped: false }));
