@@ -1,4 +1,4 @@
-"""2026-12-20 미술관 검증 — 은서 3D 캐릭터 얼굴 전체 사진 정사영 역투영 + 단정한 중단발
+"""2026-12-20 미술관 검증 — 은서 3D 캐릭터 순수 얼굴 타이트 크롭·정사영 역투영(알파 페더) + 단정한 중단발
    실행: BASE=http://127.0.0.1:8781/index.html python3 _tests/_verify_avatar_natural.py
         BASE=https://cc1825.github.io/museum/index.html TAG=live python3 _tests/_verify_avatar_natural.py
 """
@@ -79,20 +79,27 @@ AV_JS = """() => {
     const px = (u, v) => Array.from(ctx.getImageData(Math.round(u * W), Math.round(v * H), 1, 1).data).slice(0, 3);
     const d = (a, b) => Math.round(Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0)));
     const base = px(0.05, 0.5);
-    // 얼굴 전체 사진(img/candy_face.png)은 정면 반구(u 0.5~1.0)에 정사영 역투영돼 있다:
-    //   lon=(u-0.75)·360°, lat=(0.5-v)·180°, Y=sin(lat), 사진 세로 t=(0.841-Y)/1.943
-    //   → 이마·앞머리(위 27°~)부터 양 볼·턱·목(아래 54°)까지, 좌우 ±43°(u 0.63~0.87) 창 안이 사진으로 꽉 찬다.
-    let hole = 0, tot = 0;
-    for (let u = 0.63; u <= 0.87; u += 0.005) for (let v = 0.35; v <= 0.80; v += 0.005) {
-      tot++; if (d(px(u, v), base) < 6) hole++;
+    // 2026-12-20 (5): 순수 얼굴 84×114 크롭(FACE_HALF_X 0.518·FACE_YTOP 0.270·FACE_SPAN 1.109, 알파 페더)을
+    //   정면 반구에 정사영 역투영: lon=(u-0.75)·360°, lat=(0.5-v)·180°, Y=sin(lat), t=(0.270-Y)/1.109.
+    //   → 앞머리 밴드 밑(v≈0.44)~턱(v≈0.80) 개구부 세로를 얼굴 사진이 크게 채우고,
+    //     사진 바깥·턱 아래·볼 옆·뒤통수는 전부 피부 바탕 #d7aa93 (검은 턱 테두리·옆머리 띠 없음).
+    let dark = 0, tot = 0, photo = 0;
+    for (let u = 0.63; u <= 0.87; u += 0.005) for (let v = 0.43; v <= 0.86; v += 0.005) {
+      const c = px(u, v); const lum = 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]; tot++;
+      if (lum < 90) dark++;
+      if (d(c, base) > 15) photo++;
     }
-    const P = { mouth: px(0.75, 0.65), cheekL: px(0.705, 0.61), cheekR: px(0.795, 0.61), chin: px(0.75, 0.80),
-                hairL: px(0.60, 0.55), hairR: px(0.90, 0.55), back: px(0.45, 0.5), top: px(0.75, 0.15) };
-    samples = { base, holeFrac: +(hole / tot).toFixed(4), mouthDev: d(P.mouth, base),
+    const P = { eyeL: px(0.720, 0.625), eyeR: px(0.782, 0.630), mouth: px(0.757, 0.696),
+                cheekL: px(0.690, 0.635), cheekR: px(0.824, 0.635), chin: px(0.750, 0.785),
+                belowChin: px(0.750, 0.840), edgeL: px(0.630, 0.620), edgeR: px(0.870, 0.620),
+                top: px(0.750, 0.250), neckLow: px(0.750, 0.900), back: px(0.45, 0.5) };
+    const dev = (c) => d(c, base);
+    samples = { base, darkFrac: +(dark / tot).toFixed(4), photoFrac: +(photo / tot).toFixed(4),
+                eyeMinDev: Math.min(dev(P.eyeL), dev(P.eyeR)), mouthDev: dev(P.mouth),
                 cheekMaxCh: Math.max(...[P.cheekL, P.cheekR].flatMap(c => c.map((x, i) => Math.abs(x - base[i])))),
-                chinDiff: Math.max(...P.chin.map((x, i) => Math.abs(x - base[i]))),
-                hairLum: Math.max(...P.hairL), hairRLum: Math.max(...P.hairR), hairDev: Math.min(d(P.hairL, base), d(P.hairR, base)),
-                backDev: d(P.back, base), topDev: d(P.top, base), P };
+                chinDev: dev(P.chin), belowChinDev: dev(P.belowChin),
+                edgeMaxDev: Math.max(dev(P.edgeL), dev(P.edgeR)), topDev: dev(P.top),
+                neckLowDev: dev(P.neckLow), backDev: dev(P.back), P };
   }
   let skinBody = 0, skinSoftN = 0;
   A.root.traverse(o => { if (o.isMesh && o.material && o.material.color) { const h = o.material.color.getHexString(); if (h === 'd7aa93') skinBody++; if (h === 'c99c86') skinSoftN++; } });
@@ -126,13 +133,16 @@ async def main():
               and av["transparentFace"] == 0,
               json.dumps({k: av[k] for k in ("skullFound", "texW", "texH", "canvasTex", "transparentFace")}))
         sm = av["samples"] or {}
-        check("얼굴 앞면 전체(±43°·위 27°~아래 54°)가 사진으로 덮임 — 피부 바탕 단일색 구멍 ≤ 2%, 입·이목구비 편차 ≥ 20",
-              bool(sm) and sm["holeFrac"] <= 0.02 and sm["mouthDev"] >= 20,
-              json.dumps({k: sm.get(k) for k in ("holeFrac", "mouthDev")}))
-        check("얼굴 전체 사진 그대로 — 양 볼·턱은 #d7aa93 계열(best 채널차 ≤ 45)·정면 양옆 머리 윤곽은 어두운 머리카락, 뒤통수·정수리는 피부 바탕",
-              bool(sm) and sm["cheekMaxCh"] <= 45 and sm["chinDiff"] <= 45 and sm["hairLum"] <= 130 and sm["hairRLum"] <= 130
-              and sm["hairDev"] >= 60 and sm["backDev"] == 0 and sm["topDev"] == 0,
-              json.dumps({k: sm.get(k) for k in ("cheekMaxCh", "chinDiff", "hairLum", "hairRLum", "hairDev", "backDev", "topDev")}))
+        check("얼굴 사진이 머리 앞면 개구부 세로(앞머리 밴드 밑~턱)를 크게 채움 — 눈 편차 ≥ 40 · 입 편차 ≥ 20 · 턱 편차 ≥ 8 · 얼굴 사진 콘텐츠 ≥ 30%",
+              bool(sm) and sm["eyeMinDev"] >= 40 and sm["mouthDev"] >= 20 and sm["chinDev"] >= 8 and sm["photoFrac"] >= 0.30,
+              json.dumps({k: sm.get(k) for k in ("eyeMinDev", "mouthDev", "chinDev", "photoFrac")}))
+        check("검은 턱 테두리·옆머리 띠 없음 — 개구부 창(±43°·v 0.43~0.86) 어두운 픽셀(luma<90) ≤ 5%, 턱 아래·볼 옆·정수리·목 아래·뒤통수는 피부 바탕 #d7aa93(편차 0)",
+              bool(sm) and sm["darkFrac"] <= 0.05 and sm["belowChinDev"] == 0 and sm["edgeMaxDev"] == 0
+              and sm["topDev"] == 0 and sm["neckLowDev"] == 0 and sm["backDev"] == 0,
+              json.dumps({k: sm.get(k) for k in ("darkFrac", "belowChinDev", "edgeMaxDev", "topDev", "neckLowDev", "backDev")}))
+        check("얼굴 양 볼은 #d7aa93 계열(채널차 ≤ 45)",
+              bool(sm) and sm["cheekMaxCh"] <= 45,
+              json.dumps({k: sm.get(k) for k in ("cheekMaxCh",)}))
         check("피부·머리 메시 정리 — 머리 메시 6개(피부 3 + 윗머리 캡·앞머리 밴드·단발 셸 3)·머리카락 3덩어리 한 재질·가닥 캡슐 0개",
               av["headMeshes"] == 6 and av["hairCount"] == 3 and av["hairMatCount"] == 1 and av["capsuleHair"] == 0
               and av["hairTypes"].count("LatheGeometry") == 1,

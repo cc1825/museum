@@ -1,11 +1,12 @@
 // avatar.js — 은서(Candy) 3D 캐릭터
-//   단정한 검정 중단발(일자 앞머리 + 안으로 감기는 단발 셸) · 은서 얼굴 전체 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
-//   얼굴은 img/candy_face.png (2026-12-20: 영상 attachments/2026-12-20/IMG_0041 18번째 프레임 t=0.60s 에서
-//   머리 윤곽·이마·볼·턱·목까지 포함한 138×203 크롭을 512×753 으로 키우고 톤보정한 얼굴 전체 사진,
+//   단정한 검정 중단발(일자 앞머리 + 안으로 감기는 단발 셸) · 은서 얼굴 사진 텍스처 · 하늘색 단정한 원피스(흰 칼라) · 흰 양말 · 남색 단화.
+//   얼굴은 img/candy_face.png (2026-12-20 (5): 영상 attachments/2026-12-20/IMG_0041 18번째 프레임 t=0.60s 에서
+//   **순수 얼굴만**(이마 헤어라인~턱끝, 양 볼) 84×114 타이트 크롭 → 512×695 RGBA, 타원 알파 페더,
 //   _tools/build_face.py)을 머리 구체 정면에 **정사영(orthographic) 역투영**으로 구워 넣는다:
 //   구면 equirect 캔버스의 각 픽셀(lon,lat) → 구면 위 정면 좌표 X=-sin(lon)cos(lat), Y=sin(lat) →
 //   사진 좌표로 역산해 샘플링하므로, 정면에서 볼 때 사진의 비율이 1:1 그대로 유지된다(잡아늘어짐 없음).
-//   사진은 머리 앞면(앞머리 아래~턱·목, 양 볼·머리 윤곽) 전체를 덮고, 페이드아웃은 목/귀 바깥 끝자락에만 얇게.
+//   사진은 머리 앞면 개구부(앞머리 아래 ~ 턱끝, 양 볼)를 크게 채우고, 사진 바깥(볼 바깥·턱 아래·귀·뒤통수)은
+//   전부 3D 피부색(#d7aa93)이 드러난다 — 턱 아래·옆머리의 검은 띠 없이 화사한 살색.
 //   걷기(팔·다리 스윙) / 서 있을 때 숨쉬기·고개 돌리기 / 벤치에 앉기 / 별빛 친구 등에 올라타기 자세.
 import * as THREE from '../vendor/three.module.js';
 
@@ -141,19 +142,20 @@ export function createCandyAvatar(scene) {
   head.scale.x = HEAD_X;
   torso.add(head);
 
-  // ── 머리 전체 피부 텍스처 (2026-12-20 (4): 얼굴 '전체' 사진을 정사영 역투영) ─────────
+  // ── 머리 전체 피부 텍스처 (2026-12-20 (5): 순수 얼굴 타이트 사진을 정사영 역투영) ─────────
   //  머리 구체 전체용 equirect 캔버스(2048×1024)에 피부 바탕(#d7aa93)을 깔고, 정면 반구
-  //  (u 0.5~1.0)의 각 픽셀을 구면 위 정면 좌표로 바꿔 img/candy_face.png(얼굴 전체 사진)에서 샘플링한다.
+  //  (u 0.5~1.0)의 각 픽셀을 구면 위 정면 좌표로 바꿔 img/candy_face.png(순수 얼굴 사진, 알파 페더)에서 샘플링한다.
   //   · SphereGeometry 정면(-z)은 u=0.75. lon=(u-0.75)·2π, lat=(0.5-v)·π,
   //     구면 위 정면 좌표 X=-sin(lon)·cos(lat) (월드 +x = 보는 사람 왼쪽), Y=sin(lat).
   //   · 사진: 가로 s∈[0,1] → X ∈ ±FACE_HALF_X (1:1 비율), 세로 t∈[0,1] → Y = FACE_YTOP - t·FACE_SPAN.
-  //     → 정면에서 볼 때 사진이 잡아늘려지지 않고 그대로 보이며, 앞머리 아래부터 턱·목까지 덮는다.
-  //   · 페이드아웃은 사진 바깥 끝자락(가로 3.5%, 위 2%, 목 아래 7%)에서만 얇게 → 얼굴 안쪽은 사진 그대로.
+  //     → 정면에서 볼 때 사진이 잡아늘려지지 않고 그대로 보이며, 사진 맨 위(이마 헤어라인)는 3D 앞머리 밴드
+  //       밑선(Y≈0.192) 뒤에 살짝 숨고, 맨 아래(턱끝)는 목이 시작되는 Y≈-0.84 에 닿아 개구부 세로를 꽉 채운다.
+  //   · 사진 바깥(알파 0)은 캔버스 피부 바탕(#d7aa93) 그대로 → 볼 바깥·턱 아래·귀·뒤통수는 밝은 살색.
   const SKIN_HEX = '#d7aa93';           // 몸 피부·목·팔 재질과 같은 톤 (#d7aa93 = 215,170,147)
   const HEAD_TEX_W = 2048, HEAD_TEX_H = 1024;
-  const FACE_HALF_X = 0.833;           // 사진 가로 절반이 덮는 구면 X (0.82 가로 슬림 + 세로 반지름 비로 1:1)
-  const FACE_YTOP = 0.841;             // 사진 맨 위(머리 꼭대기)의 Y=sin(lat) — 앞머리·윗머리 캡 아래에 숨는다
-  const FACE_SPAN = 1.943;             // 사진 세로 전체가 덮는 Y 길이 (아래 끝은 구 바닥에서 잘림)
+  const FACE_HALF_X = 0.545;           // 사진 가로 절반이 덮는 구면 X (1:1 기준 0.518 에 가로 +5% 여유를 둬 개구부를 더 넓게 채움)
+  const FACE_YTOP = 0.270;             // 사진 맨 위(이마 헤어라인)의 Y=sin(lat) — 3D 앞머리 밴드 밑선(0.192) 뒤에 숨는다
+  const FACE_SPAN = 1.109;             // 사진 세로 전체가 덮는 Y 길이 (아래 끝 -0.839 = 목 시작 높이, 구 바닥 -1 위)
   const headCanvas = document.createElement('canvas');
   headCanvas.width = HEAD_TEX_W; headCanvas.height = HEAD_TEX_H;
   const hctx = headCanvas.getContext('2d');
@@ -164,7 +166,7 @@ export function createCandyAvatar(scene) {
   const headMat = std({ map: headTex, roughness: 0.62, metalness: 0.0 });
 
   const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  // 얼굴 사진을 불러오면 정면 반구에 정사영 역투영해 캔버스에 굽는다
+  // 얼굴 사진을 불러오면(투명 배경 알파 페더) 정면 반구에 정사영 역투영해 캔버스에 굽는다
   new THREE.TextureLoader().load('img/candy_face.png', (faceTexLoaded) => {
     const faceImg = faceTexLoaded.image;
     const FW = faceImg.width || faceImg.naturalWidth, FH = faceImg.height || faceImg.naturalHeight;
@@ -188,21 +190,22 @@ export function createCandyAvatar(scene) {
       const cl = Math.cos(lat), sl = Math.sin(lat);
       const t = (FACE_YTOP - sl) / FACE_SPAN;
       if (t <= 0 || t >= 1) continue;
-      const ft = sstep(0, 0.02, t) * (1 - sstep(0.93, 0.985, t));   // 위·목 아래 끝자락 페이드
+      const ft = sstep(0, 0.02, t) * (1 - sstep(0.97, 1, t));   // 위·아래 끝자락 안전 페이드(알파 페더 위에 얇게)
       if (ft <= 0) continue;
       const v = t * (FH - 1);
       for (let px = (W >> 1); px < W; px++) {                      // 정면 반구(u 0.5~1.0)만 사진이 덮는다
         const X = -sv[px] * cl;                                     // 구면 위 정면 X 좌표
         const s = 0.5 - 0.5 * X / FACE_HALF_X;
         if (s <= 0 || s >= 1) continue;
-        const a = ft * sstep(0, 0.035, s) * (1 - sstep(0.965, 1, s));
-        if (a <= 0) continue;
         const u = s * (FW - 1);
-        // 이중선형 보간
+        // 이중선형 보간 (RGB + 알파)
         const u0 = Math.floor(u), v0 = Math.floor(v), du = u - u0, dv = v - v0;
         const u1 = Math.min(u0 + 1, FW - 1), v1 = Math.min(v0 + 1, FH - 1);
         const i00 = (v0 * FW + u0) * 4, i10 = (v0 * FW + u1) * 4, i01 = (v1 * FW + u0) * 4, i11 = (v1 * FW + u1) * 4;
         const w00 = (1 - du) * (1 - dv), w10 = du * (1 - dv), w01 = (1 - du) * dv, w11 = du * dv;
+        const sa = (src[i00 + 3] * w00 + src[i10 + 3] * w10 + src[i01 + 3] * w01 + src[i11 + 3] * w11) / 255;
+        const a = ft * sa;
+        if (a <= 0.002) continue;
         const o = (py * W + px) * 4;
         for (let c = 0; c < 3; c++) {
           const col = src[i00 + c] * w00 + src[i10 + c] * w10 + src[i01 + c] * w01 + src[i11 + c] * w11;
