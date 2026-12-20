@@ -508,4 +508,6 @@ git push origin main && git push origin main:gh-pages
 |---|---|---|
 | `_tests/_verify_avatar_natural.py` (로컬) | **7/7** | 캔버스 2048×1024 · 얼굴이 개구부 세로를 채움(눈 편차 92·입 50·턱 17·사진 콘텐츠 46.8%) · 검은 띠 없음(개구부 창 어두운 픽셀 luma<90 비율 1.7%, 턱 아래·볼 옆·정수리·목 아래·뒤통수 피부 바탕 `#d7aa93` 편차 0) · 양 볼 채널차 9 · 머리 메시 6개·머리카락 3덩어리·캡슐 0 · 콘솔 에러 0 |
 | `_tests/_verify_1220.py ONLY=avatar` (로컬) | **3/3** | 텍스처 2048×1024·머리 메시 6개·머리카락 3개 · 머리 X 0.82·비 0.788 · 콘솔 에러 0 |
-- 스크린샷(`/workspace/downloads/`): `museum_local_avatar_natural_face_closeup.png`, `..._34_closeup.png`, `..._front.png`, `..._34.png`, `..._side.png`, `..._back.png`.
+| `_tests/_verify_avatar_natural.py` (라이브 `cc1825.github.io/museum`, 커밋 `68cf622`) | **7/7** | 위와 동일 (눈 편차 92·입 50·턱 17·사진 콘텐츠 46.8%·어두운 픽셀 1.7%·양 볼 채널차 9·콘솔 에러 0) |
+| `_tests/_verify_1220.py ONLY=avatar` (라이브 `68cf622`) | **3/3** | 텍스처 2048×1024·머리 메시 6개·머리카락 3개 · 머리 X 0.82·비 0.788 · 콘솔 에러 0 |
+- 스크린샷(`/workspace/downloads/`): `museum_local_*`·`museum_live_*` 각각 `_avatar_natural_face_closeup.png`, `..._34_closeup.png`, `..._front.png`, `..._34.png`, `..._side.png`, `..._back.png`.
