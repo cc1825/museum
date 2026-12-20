@@ -453,11 +453,11 @@ git push origin main && git push origin main:gh-pages
 - **머리카락 3덩어리 한 재질(`#1a1412`, DoubleSide)**: ① 윗머리·뒤통수 캡(Sphere, theta 0~1.18) ② 일자 앞머리 밴드(Sphere 밴드 theta 0.90~1.40, 정면 ±1.15rad — 끝이 단발 셸 속으로 감김) ③ 밑단이 안쪽으로 살짝 감기는 중단발 셸(Lathe, 뒤·옆 258°, y −0.06~0.152). 머리 메시 6개(피부 3 + 머리 3), 가닥 캡슐 0개.
 - `_tests/_verify_1220.py` 의 은서 아바타 검사 2건은 새 구조(머리 전체 캔버스 텍스처·머리 메시 6개·머리 가로 비 0.788) 기준으로 갱신했습니다.
 
-### 검증 (2026-12-20 (3) · 로컬)
+### 검증 (2026-12-20 (3) · 로컬 + 라이브 `a725316`)
 | 스크립트 | 결과 | 내용 |
 |---|---|---|
-| `_tests/_verify_portal_controls.py` (로컬) | **26/26** | 정원 포털 URL·표지·확인 카드·새 창 이동(데스크톱/모바일) · ArrowLeft/Right/Up/Down 시점만 회전(위치 유지) · pitch 클램프 ±1.15 · W/D 이동 유지 · 모달·입력창 포커스 예외 · 콘솔 에러 0 |
-| `_tests/_verify_avatar_natural.py` (로컬) | **5/5** | 머리 전체 캔버스 텍스처 2048×1024·반투명 가면 패치 0 · 가장자리 페더(모서리 편차 0, 중앙 편차 23) · 머리 메시 6개(머리 3덩어리 한 재질·캡슐 0) · 피부톤 일치(#d7aa93)·머리 X 0.82 · 콘솔 에러 0 |
-| `_tests/_verify_1220.py` `ONLY=avatar` (로컬) | **3/3** | 갱신한 은서 아바타 회귀 검사 + 콘솔 에러 0 |
-- 스크린샷(`/workspace/downloads/`): `museum_local_desktop_portal_scene.png`, `museum_local_desktop_portal_modal.png`, `museum_local_mobile_portal_modal.png`, `museum_local_desktop_portal_gallery_tab.png`, `museum_local_avatar_natural_front.png`, `..._34.png`, `..._side.png`, `..._back.png`, `..._face_closeup.png`, `..._34_closeup.png` (+ `_crop.png` 확대 크롭).
+| `_tests/_verify_portal_controls.py` (로컬 / 라이브 `a725316`) | **26/26 / 26/26** | 정원 포털 URL·표지·확인 카드·새 창 이동(데스크톱/모바일) · ArrowLeft/Right/Up/Down 시점만 회전(위치 유지) · pitch 클램프 ±1.15 · W/D 이동 유지 · 모달·입력창 포커스 예외 · 콘솔 에러 0 |
+| `_tests/_verify_avatar_natural.py` (로컬 / 라이브 `a725316`) | **5/5 / 5/5** | 머리 전체 캔버스 텍스처 2048×1024·반투명 가면 패치 0 · 가장자리 페더(모서리 편차 0, 중앙 편차 23) · 머리 메시 6개(머리 3덩어리 한 재질·캡슐 0) · 피부톤 일치(#d7aa93)·머리 X 0.82 · 콘솔 에러 0 |
+| `_tests/_verify_1220.py` `ONLY=avatar` (로컬 / 라이브 `a725316`) | **3/3 / 3/3** | 갱신한 은서 아바타 회귀 검사 + 콘솔 에러 0 |
+- 스크린샷(`/workspace/downloads/`): `museum_local_*`·`museum_live_*` 각각 `_desktop_portal_scene.png`, `_desktop_portal_modal.png`, `_mobile_portal_modal.png`, `_desktop_portal_gallery_tab.png`, `_avatar_natural_front.png`, `..._34.png`, `..._side.png`, `..._back.png`, `..._face_closeup.png`, `..._34_closeup.png` (+ `_crop.png` 확대 크롭).
 - 참고: SwiftShader 소프트웨어 렌더링은 프레임이 느려 방향키 검증은 회전량/이동량이 목표에 닿을 때까지 누르는 방식으로 확인했고, 아바타 확대 컷은 컨텍스트 소실을 피해 새 페이지에서 촬영했습니다.
