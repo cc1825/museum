@@ -5,6 +5,9 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
 const BOB_AMP = 0.025;        // 발걸음 흔들림 폭 (m)
+// 지상 보행 최고 속도(m/s) — 은서 개인전(La Galerie de Candy)의 조이스틱 보행 속도 2.4 unit/s 와 동일.
+// 별빛 친구를 타고 날아갈 때의 빠른 속도(5.4 / 7.4 m/s)는 flight.js 에서만 쓴다.
+const WALK_SPEED = 2.4;
 
 export class Player {
   constructor(camera, layout, areas) {
@@ -128,7 +131,9 @@ export class Player {
       this.applyCamera();
       return;
     }
-    const speed = (input && input.run ? 5.4 : 3.3);
+    // 지상 보행은 달리기 없이 항상 은서 개인전과 같은 속도. 조이스틱은 미는 만큼(0~1) 비례해 느려진다.
+    const walkScale = input && input.walkScale != null ? clamp(input.walkScale, 0, 1) : 1;
+    const speed = WALK_SPEED * walkScale;
     let fx = 0, fz = 0;
     if (input && input.forward) fz -= 1;
     if (input && input.back) fz += 1;

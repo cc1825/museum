@@ -1,5 +1,5 @@
 // input.js — GTA 스타일 1인칭 컨트롤
-//   데스크톱: 화면 클릭 → Pointer Lock(마우스만 움직여 시선) + 드래그 병행 + 휠 FOV 줌 + WASD/Shift
+//   데스크톱: 화면 클릭 → Pointer Lock(마우스만 움직여 시선) + 드래그 병행 + 휠 FOV 줌 + WASD(걷기) + Shift(별빛 비행 가속)
 //   터치    : 좌하단 고정 조이스틱(이동) + 화면 어디든 터치 드래그 시선 회전 + 두 손가락 핀치 줌
 //   공통    : 탭/클릭은 포인터 좌표(고정 시에는 중앙 조준점) 레이캐스트 → onTap(px, py) 로 넘긴다
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -16,7 +16,7 @@ export const FOV = { base: 60, zoom: 32, wheel: 0.03, rate: 14 };
 
 const JOY_R = 54;        // 플로팅 조이스틱 노브 최대 이동 반경(px)
 const JOY_DEAD = 0.16;   // 이보다 살짝 밀면 이동
-const JOY_RUN = 0.88;    // 끝까지 밀면 달리기
+const JOY_RUN = 0.88;    // 끝까지 밀면 가속 — 지상 보행 대신 별빛 비행(flight.js)에서만 속도가 올라간다
 const TAP_SLOP = 12;     // 이보다 많이 움직이면 탭이 아니라 드래그
 const TAP_MS = 1500;     // 손가락을 거의 움직이지 않고 뗐으면 탭 (움직임이 기준, 시간은 관대하게)
 
@@ -49,6 +49,10 @@ export function createInput({ canvas, camera, player, input, isTouch = false, on
     input.run = !blocked && (keyMove.run || Math.hypot(sx, sy) > JOY_RUN);
     input.up = !blocked && !!keyMove.up;
     input.down = !blocked && !!keyMove.down;
+    // 보행 속도 배율: 개인전 갤러리처럼 조이스틱을 미는 만큼(0~1) 비례, 키보드 WASD 는 항상 1.
+    // 달리기(input.run)는 지상 보행(controls.js)에서는 쓰지 않고 별빛 비행(flight.js)에서만 쓴다.
+    const keyMoving = keyMove.forward || keyMove.back || keyMove.left || keyMove.right;
+    input.walkScale = blocked ? 0 : (keyMoving ? 1 : (stick.active ? clamp(Math.hypot(sx, sy), 0, 1) : 1));
   }
 
   /* ── 키보드 ──────────────────────────────────────────── */

@@ -926,7 +926,7 @@ function goToArt(zoneId, artId) {
 }
 
 /* ── 입력 ─────────────────────────────────────────────── */
-const input = { forward: false, back: false, left: false, right: false, run: false };
+const input = { forward: false, back: false, left: false, right: false, run: false, walkScale: 1 };
 let controls = null;
 let pickablesForTest = [];
 

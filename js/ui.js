@@ -1078,7 +1078,7 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
           <li><b>시선 고정</b><span>화면을 한 번 클릭하면 마우스를 누르지 않고 움직이기만 해도 둘러봅니다. ESC 로 해제.</span></li>
           <li><b>드래그</b><span>클릭해서 끌어도 둘러보기 (시선 고정 없이 쓰는 방식)</span></li>
           <li><b>확대</b><span>마우스 휠을 굴려 그림을 당겨 보기 · R 키나 더블클릭으로 초기화</span></li>
-          <li><b>이동</b><span>W A S D 로 걷기, Shift 로 빨리 걷기</span></li>
+          <li><b>이동</b><span>W A S D 로 걷기 (별빛 타고 날 때는 Shift 로 더 빠르게 날기)</span></li>
           <li><b>시점</b><span>방향키 ← → 좌우 · ↑ ↓ 상하, 또는 마우스로 둘러보기</span></li>
         </ul>
         <p><b style="color:var(--gold)">방탈출 · 보석 · 별빛 친구</b></p>
