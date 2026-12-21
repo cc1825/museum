@@ -73,11 +73,13 @@ export function buildSecretDoor(slot, opts = {}) {
 
   // ── 프레임 (문 종류별) ─────────────────────────────
   function addFrame(mat, thick = 0.22, depth = 0.46, topArch = false) {
-    g.add(box(thick, H, depth, mat, -W / 2 - thick / 2, H / 2, 0));
-    g.add(box(thick, H, depth, mat, W / 2 + thick / 2, H / 2, 0));
+    // 문틀 기둥 안쪽 면을 개구부 쪽으로 1.5cm 들여(x=±(W/2-0.015)) 경계벽 끝면(x=±W/2)과의 z-fighting 제거
+    const px = W / 2 + thick / 2 - 0.015;
+    g.add(box(thick, H, depth, mat, -px, H / 2, 0));
+    g.add(box(thick, H, depth, mat, px, H / 2, 0));
     g.add(box(W + thick * 2, 0.24, depth + 0.06, mat, 0, H + 0.14, 0));
-    // 문턱
-    g.add(box(W + thick * 2, 0.06, 0.5, mat, 0, 0.03, 0));
+    // 문턱 — 기둥 바깥면·앞뒤면과 같은 평면이 되지 않게 폭은 2cm씩, 깊이는 3cm 줄인다
+    g.add(box(W + thick * 2 - 0.04, 0.06, depth - 0.03, mat, 0, 0.03, 0));
     if (topArch) {
       const arch = new THREE.Mesh(new THREE.TorusGeometry(W / 2 + 0.02, 0.13, 10, 32, Math.PI), mat);
       arch.position.set(0, H - 0.35, depth / 2 - 0.04);
@@ -116,7 +118,7 @@ export function buildSecretDoor(slot, opts = {}) {
   if (type === 'stone-arch') {
     const stone = std({ color: '#b9ad96', roughness: 0.9 });
     addFrame(stone, 0.26, 0.5, true);
-    g.add(box(0.42, 0.52, 0.56, stone, 0, H + 0.14, 0));      // 키스톤
+    g.add(box(0.42, 0.52, 0.62, stone, 0, H + 0.14, 0));      // 키스톤 (상인방 앞뒤면보다 3cm 돌출 — 같은 평면 방지)
     const leafMat = std({ color: '#5a4530', roughness: 0.62 });
     const panelMat = std({ color: '#7a5c3c', roughness: 0.58 });
     for (const side of [-1, 1]) {
@@ -144,9 +146,11 @@ export function buildSecretDoor(slot, opts = {}) {
       const pivot = new THREE.Group();
       pivot.position.set(side * W / 2, 0, 0);
       const grp = new THREE.Group();
-      grp.position.set(-side * (W / 4 + 0.05), 0, 0.02);
-      grp.add(box(W / 2, H - 0.12, 0.12, velvet, 0, H / 2, 0));
-      for (let i = 0; i < 4; i++) grp.add(box(0.08, H - 0.25, 0.05, velvet2, -W / 4 + 0.28 + i * 0.36, H / 2, 0.08));
+      // 두 짝이 문 가운데 x=0 에서 정확히 맞닿게(겹치지 않게) 폭을 6cm 줄이고 중심을 2cm 옮긴다 — 닫힌 문 앞뒤면 z-fighting 제거
+      grp.position.set(-side * (W / 4 + 0.03), 0, 0.02);
+      grp.add(box(W / 2 - 0.06, H - 0.12, 0.12, velvet, 0, H / 2, 0));
+      // 수직 벨벳 골: 두 짝이 만나는 가운데(x=0)에서 서로 겹치지 않게 문짝 폭 안(lw = W/2-0.06)에 균등 배치
+      for (let i = 0; i < 4; i++) grp.add(box(0.08, H - 0.25, 0.05, velvet2, (W / 2 - 0.06) * (-0.375 + i * 0.25), H / 2, 0.08));
       grp.add(box(W / 2 - 0.1, 0.1, 0.15, gold, 0, 0.25, 0.02));
       grp.add(box(W / 2 - 0.1, 0.1, 0.15, gold, 0, H - 0.18, 0.02));
       // 황금 손잡이
@@ -172,7 +176,8 @@ export function buildSecretDoor(slot, opts = {}) {
       grp.add(box(W / 2 - 0.2, H - 0.36, 0.03, paper, 0, H / 2, 0.06));
       // 격자 창살
       for (let i = 1; i < 4; i++) grp.add(box(0.05, H - 0.3, 0.05, wood, -W / 4 + i * (W / 4) / 4 * 1.0, H / 2, 0.075));
-      for (let i = 1; i < 6; i++) grp.add(box(W / 2 - 0.16, 0.05, 0.05, wood, 0, 0.2 + i * (H - 0.4) / 6, 0.075));
+      // 가로그리는 세로살(z 0.05~0.10)보다 1cm 뒤(z 0.04~0.09)에 두어 교차점 앞뒤면이 같은 평면에서 겹치지 않게 한다
+      for (let i = 1; i < 6; i++) grp.add(box(W / 2 - 0.16, 0.05, 0.05, wood, 0, 0.2 + i * (H - 0.4) / 6, 0.065));
       // 문손잡이 · 보석 노리개 (문이 열려 벽 속으로 밀려 들어가면 함께 숨긴다)
       const handle = box(0.09, 0.4, 0.1, gold, -side * 0.26, 1.5, 0.055);
       grp.add(handle);
@@ -361,9 +366,10 @@ export function buildDoubleGlassDoors(slot, opts = {}) {
     G.add(box(0.12, roomH, 0.18, steel, -GW / 2 + 0.06, roomH / 2, 0));
     G.add(box(0.12, roomH, 0.18, steel, GW / 2 - 0.06, roomH / 2, 0));
     for (const s of [-1, 1]) G.add(box(0.12, DH + 0.2, 0.18, steel, s * (DW / 2 + 0.06), (DH + 0.2) / 2, 0));
-    G.add(box(DW + 0.24, 0.14, 0.2, steel, 0, DH + 0.1, 0));
-    G.add(box(GW, 0.1, 0.16, steel, 0, roomH - 0.05, 0));
-    G.add(box(GW, 0.08, 0.26, steel, 0, 0.04, 0));
+    // 상인방은 문설주 바깥면보다 2cm 돌출(DW+0.28), 천장·바닥 레일은 바깥 기둥 안쪽으로 2cm 물림(GW-0.04) → 끝면 겹침 제거
+    G.add(box(DW + 0.28, 0.14, 0.2, steel, 0, DH + 0.1, 0));
+    G.add(box(GW - 0.04, 0.1, 0.16, steel, 0, roomH - 0.05, 0));
+    G.add(box(GW - 0.04, 0.08, 0.26, steel, 0, 0.04, 0));
     // 양옆 고정 유리(문설주와 바깥 기둥 사이)와 문 위 트랜섬 유리
     const sideW = Math.max(0.05, GW / 2 - DW / 2 - 0.12);
     const sideCx = DW / 2 + 0.12 + sideW / 2;
@@ -371,7 +377,7 @@ export function buildDoubleGlassDoors(slot, opts = {}) {
     const transH = Math.max(0.1, roomH - (DH + 0.18) - 0.1);
     G.add(box(DW, transH, 0.05, glass, 0, DH + 0.18 + transH / 2, 0));
     // 트랜섬을 나누는 얇은 철골 창살
-    G.add(box(DW, 0.06, 0.1, steel, 0, DH + 0.18 + transH * 0.52, 0));
+    G.add(box(DW, 0.06, 0.08, steel, 0, DH + 0.18 + transH * 0.52, 0));  // 세로 창살(z ±0.05)과 앞뒤면이 겹치지 않게 ±0.04
     G.add(box(0.06, transH, 0.1, steel, 0, DH + 0.18 + transH / 2, 0));
 
     // 여닫는 유리문 두 짝 (경첩 = 좌우 문설주)
@@ -385,7 +391,7 @@ export function buildDoubleGlassDoors(slot, opts = {}) {
       leaf.add(box(lw - 0.06, DH - 0.16, 0.05, glass, 0, DH / 2, 0));
       // 흰 철골 창살
       for (const y of [0.1, DH * 0.52, DH - 0.1]) leaf.add(box(lw, 0.08, 0.1, steel, 0, y, 0));
-      for (const x of [-lw / 2 + 0.05, 0, lw / 2 - 0.05]) leaf.add(box(0.07, DH - 0.12, 0.1, steel, x, DH / 2, 0));
+      for (const x of [-lw / 2 + 0.05, 0, lw / 2 - 0.05]) leaf.add(box(0.07, DH - 0.14, 0.08, steel, x, DH / 2, 0));  // 가로살(z ±0.05)과 교차면 겹침 방지, 위·아래 끝은 가로살 안에
       // 초록 덩굴 장식(온실)
       for (let i = 0; i < 4; i++) {
         const leafDot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), vine);

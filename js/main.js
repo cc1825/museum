@@ -30,7 +30,8 @@ const scene = new THREE.Scene();
 scene.background = TEX.sky();
 scene.fog = new THREE.Fog(0xdfe6ea, 55, 150);
 
-const camera = new THREE.PerspectiveCamera(FOV.base, window.innerWidth / window.innerHeight, 0.08, 420);
+// near 를 0.12 로 올려 깊이 버퍼 정밀도를 높인다 (0.08 은 3인칭 카메라 최근접 거리에 비해 지나치게 작아 원거리 Z-fighting 을 악화시킨다)
+const camera = new THREE.PerspectiveCamera(FOV.base, window.innerWidth / window.innerHeight, 0.12, 420);
 scene.add(camera);   // 별빛 친구를 카메라 자식으로 달기 위해
 
 let layout, artData, deps, player, minimap, ui, imgLoader, progress, friend, fountainFX, living, avatar, flight;

@@ -281,7 +281,7 @@ export function buildRotunda(layout, slots, mats, deps) {  const R = layout.rotu
     const spoke = new THREE.Mesh(new THREE.PlaneGeometry(0.16, rad - 3.1), ringMat);
     spoke.rotation.x = -Math.PI / 2;
     spoke.rotation.z = -a + Math.PI / 2;
-    spoke.position.set(Math.cos(a) * (rad + 3.1) / 2, 0.013, Math.sin(a) * (rad + 3.1) / 2);
+    spoke.position.set(Math.cos(a) * (rad + 3.1) / 2, 0.016, Math.sin(a) * (rad + 3.1) / 2);
     g.add(spoke);
   }
 
@@ -497,14 +497,19 @@ function buildCorridor(slot, mats, deps) {
   const floorMat = new THREE.MeshStandardMaterial({ color: pal.floor || '#cfc6b2', roughness: 0.7 });
   const ceilMat = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.95 });
 
+  // z-fighting 방지: 복도 바닥은 로툰다 바닥(y=0)에서 4mm 띄우고,
+  // 복도 벽은 안쪽으로 4cm 들여(x=±2.26) 방 입구벽 끝면·문틀 기둥 안쪽 면(x=±2.30)과 같은 평면을 피한다.
+  // 복도 벽 앞 끝도 입구벽 앞면(z=zEnt)보다 2cm 뒤에서 시작하게 한다.
+  const CORR_IN = CORRIDOR_W / 2 - 0.04;         // 복도 안쪽 벽면 (2.26)
+  const wallL = L - 0.02, wallZc = zc + 0.01;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(CORRIDOR_W, L), floorMat);
-  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.001, zc);
+  floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0.004, zc);
   g.add(floor);
   const ceil = new THREE.Mesh(new THREE.PlaneGeometry(CORRIDOR_W, L), ceilMat);
   ceil.rotation.x = Math.PI / 2; ceil.position.set(0, CORRIDOR_H, zc);
   g.add(ceil);
-  g.add(box(0.24, CORRIDOR_H, L, wallMat, -CORRIDOR_W / 2 - 0.12, CORRIDOR_H / 2, zc));
-  g.add(box(0.24, CORRIDOR_H, L, wallMat, CORRIDOR_W / 2 + 0.12, CORRIDOR_H / 2, zc));
+  g.add(box(0.24, CORRIDOR_H, wallL, wallMat, -CORR_IN - 0.12, CORRIDOR_H / 2, wallZc));
+  g.add(box(0.24, CORRIDOR_H, wallL, wallMat, CORR_IN + 0.12, CORRIDOR_H / 2, wallZc));
   // 벽등 (은은한 빛)
   for (let i = 0; i < Math.max(1, Math.round(L / 5)); i++) {
     const z = zStart + 2 + i * 5;
@@ -512,7 +517,7 @@ function buildCorridor(slot, mats, deps) {
     for (const s of [-1, 1]) {
       const lamp = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.18),
         new THREE.MeshBasicMaterial({ color: '#ffe9c2', toneMapped: false }));
-      lamp.position.set(s * (CORRIDOR_W / 2 - 0.02), 3.2, z);
+      lamp.position.set(s * (CORR_IN - 0.02), 3.2, z);
       lamp.rotation.y = -s * Math.PI / 2;
       g.add(lamp);
     }
@@ -899,17 +904,20 @@ function buildGarden(ctx, slot, mats, deps) {
   hedgeMap.repeat.set(10, 1);
   const hedgeMat = new THREE.MeshStandardMaterial({ map: hedgeMap, roughness: 1 });
   const hh = 1.35;
-  const gateW = 6.2;
+  // 출입구 아치 기둥 바깥면(x=±3.35)에 앞쪽 헤지 끝을 맞춘다 — 헤지와 아치 기둥이 같은 부피에서 겹치지 않게
+  const gateW = 6.7;
   g.add(box((W - gateW) / 2, hh, 0.7, hedgeMat, -(gateW / 2 + (W - gateW) / 4), hh / 2, D / 2 - 0.35));
   g.add(box((W - gateW) / 2, hh, 0.7, hedgeMat, (gateW / 2 + (W - gateW) / 4), hh / 2, D / 2 - 0.35));
-  g.add(box(0.7, hh, D, hedgeMat, -W / 2 + 0.35, hh / 2, 0));
-  g.add(box(0.7, hh, D, hedgeMat, W / 2 - 0.35, hh / 2, 0));
+  // 옆 헤지는 앞·뒤 헤지 안쪽 면(z=±(D/2-0.7)) 사이에만 세운다 — 모서리 0.7m 정육면체 이중 겹침(z-fighting) 제거
+  g.add(box(0.7, hh, D - 1.4, hedgeMat, -W / 2 + 0.35, hh / 2, 0));
+  g.add(box(0.7, hh, D - 1.4, hedgeMat, W / 2 - 0.35, hh / 2, 0));
   g.add(box(W, hh, 0.7, hedgeMat, 0, hh / 2, -D / 2 + 0.35));
   // 출입구 아치
   const archMat = new THREE.MeshStandardMaterial({ color: pal.stone, roughness: 0.9 });
   g.add(box(0.7, 3.4, 0.7, archMat, -3.0, 1.7, D / 2 - 0.35));
   g.add(box(0.7, 3.4, 0.7, archMat, 3.0, 1.7, D / 2 - 0.35));
-  g.add(box(6.8, 0.5, 0.7, archMat, 0, 3.6, D / 2 - 0.35));
+  // 윗 들보는 양쪽 기둥 앞뒤면보다 4cm 돌출시켜 같은 평면을 피한다
+  g.add(box(6.8, 0.5, 0.78, archMat, 0, 3.6, D / 2 - 0.35));
 
   // 나무
   const barkMat = new THREE.MeshStandardMaterial({ color: pal.bark, roughness: 0.95 });
@@ -1130,6 +1138,8 @@ function buildPavilionShell(g, opts) {
     g.add(box(0.06, H, subD, mats.glass, s * (W / 2 - 0.03), H / 2, zc));
     const blocks = s < 0 ? leftBlocks : rightBlocks;
     for (const z of pavPosts(zMin, zMax, blocks)) {
+      // 앞방 셸이 세운 경계(z=pz) 모서리 기둥을 뒷방 셸이 같은 자리에 또 세우면 통째로 겹쳐 z-fighting → 한쪽만 세운다
+      if (opts.skipPostMax && Math.abs(z - zMax) < 1e-6) continue;
       g.add(box(0.12, H, 0.12, steel, s * (W / 2 - 0.07), H / 2, z));
     }
     g.add(box(0.1, 0.1, subD, steel, s * (W / 2 - 0.07), H - 0.05, zc));
@@ -1141,20 +1151,28 @@ function buildPavilionShell(g, opts) {
     const ez = opts.endWallZ;
     g.add(box(W, H, 0.06, mats.glass, 0, H / 2, ez + dir * 0.03));
     for (const x of pavPosts(-W / 2, W / 2, opts.endBlocks || [])) {
+      // 양 끝 모서리 기둥은 옆면 셸의 기둥이 이미 세운다 (0.07m 어긋난 이중 기둥 방지)
+      if (Math.abs(x) > W / 2 - 0.05) continue;
       g.add(box(0.12, H, 0.12, steel, x, H / 2, ez + dir * 0.07));
     }
-    g.add(box(W, 0.1, 0.1, steel, 0, H - 0.05, ez + dir * 0.07));
-    g.add(box(W, 0.14, 0.1, steel, 0, 0.07, ez + dir * 0.07));
+    // 양 끝은 옆면 상·하단 레일 안쪽 면(x=±(W/2-0.12))에 닿게 줄여 모서리 겹침을 없앤다
+    g.add(box(W - 0.24, 0.1, 0.1, steel, 0, H - 0.05, ez + dir * 0.07));
+    g.add(box(W - 0.24, 0.14, 0.1, steel, 0, 0.07, ez + dir * 0.07));
   }
   // 유리 천창 지붕 + 흰 철골 보
+  // 보 높이를 서로 다르게(세로 보 H-0.06 / 가로 보 H-0.13) 두어 교차점의 밑면이 같은 평면에서 겹치지 않게 한다.
   const rg = new THREE.Mesh(new THREE.PlaneGeometry(W, subD), new THREE.MeshStandardMaterial({
     color: '#e8f6fb', transparent: true, opacity: 0.14, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false
   }));
   rg.rotation.x = Math.PI / 2; rg.position.set(0, H, zc);
   g.add(rg);
   const nx = Math.max(4, Math.round(W / 3.2)), nz = Math.max(3, Math.round(subD / 3.0));
-  for (let i = 0; i <= nx; i++) g.add(box(0.08, 0.1, subD, steel, -W / 2 + (W / nx) * i, H - 0.04, zc));
-  for (let i = 0; i <= nz; i++) g.add(box(W, 0.1, 0.08, steel, 0, H - 0.04, zMin + (subD / nz) * i));
+  for (let i = 0; i <= nx; i++) g.add(box(0.08, 0.1, subD, steel, -W / 2 + (W / nx) * i, H - 0.06, zc));
+  for (let i = 0; i <= nz; i++) {
+    // 경계(z=pz)의 가로 보는 앞방 셸이 이미 놓았다
+    if (opts.skipBeamMax && i === nz) continue;
+    g.add(box(W, 0.1, 0.08, steel, 0, H - 0.13, zMin + (subD / nz) * i));
+  }
 }
 
 function buildSuite(slot, layout, mats, deps) {
@@ -1203,50 +1221,66 @@ function buildSuite(slot, layout, mats, deps) {
     const bEnd = artIntervals(r.backArtworks, ['Wall-1'], deps, H, bd, W, zB);
     buildPavilionShell(g, {
       W, H, subD: bd, zc: zB, zMin: -D / 2, zMax: pz, leftBlocks: bLeft, rightBlocks: bRight,
-      steel: pavSteel, mats, endWallZ: -D / 2, endWallDir: 1, endBlocks: bEnd
+      steel: pavSteel, mats, endWallZ: -D / 2, endWallDir: 1, endBlocks: bEnd,
+      skipPostMax: true, skipBeamMax: true
     });
   } else {
     g.add(box(t, H, fd, fWallMat, -W / 2 - t / 2, H / 2, zF));
     g.add(box(t, H, fd, fWallMat, W / 2 + t / 2, H / 2, zF));
     // 앞방 걸레받이·천장 몰딩 (통일 뼈대)
     const trimF = new THREE.MeshStandardMaterial({ color: fpal.trim, roughness: 0.7 });
-    for (const s of [-1, 1]) g.add(box(0.06, 0.14, fd, trimF, s * (W / 2 - 0.03), 0.07, zF));
-    for (const s of [-1, 1]) g.add(box(0.1, 0.12, fd, trimF, s * (W / 2 - 0.05), H - 0.2, zF));
+    // 옆벽 걸레받이·몰딩은 경계벽(z=pz) 끝면·경계벽 걸레받이와 겹치지 않게 경계벽 앞면(pz+0.15)부터 시작한다
+    for (const s of [-1, 1]) g.add(box(0.06, 0.14, fd - 0.15, trimF, s * (W / 2 - 0.03), 0.07, zF + 0.075));
+    for (const s of [-1, 1]) g.add(box(0.1, 0.12, fd - 0.15, trimF, s * (W / 2 - 0.05), H - 0.2, zF + 0.075));
     // 뒷방 옆벽 · 뒤벽
     g.add(box(t, H, bd, bWallMat, -W / 2 - t / 2, H / 2, zB));
     g.add(box(t, H, bd, bWallMat, W / 2 + t / 2, H / 2, zB));
     g.add(box(W + t * 2, H, t, bWallMat, 0, H / 2, -D / 2 - t / 2));
     const trimB = new THREE.MeshStandardMaterial({ color: bpal.trim, roughness: 0.7 });
-    for (const s of [-1, 1]) g.add(box(0.06, 0.14, bd, trimB, s * (W / 2 - 0.03), 0.07, zB));
+    // 뒷벽 걸레받이(깊이 0.06)·몰딩(깊이 0.10) 끝에 맞춰 옆벽 트림 시작점을 각각 -D/2+0.06 / -D/2+0.10 으로,
+    // 경계벽 쪽은 pz-0.15 에서 끝낸다 → 모서리 이중 겹침 없음
+    for (const s of [-1, 1]) g.add(box(0.06, 0.14, bd - 0.21, trimB, s * (W / 2 - 0.03), 0.07, zB - 0.045));
     g.add(box(W, 0.14, 0.06, trimB, 0, 0.07, -D / 2 + 0.03));
-    for (const s of [-1, 1]) g.add(box(0.1, 0.12, bd, trimB, s * (W / 2 - 0.05), H - 0.2, zB));
+    for (const s of [-1, 1]) g.add(box(0.1, 0.12, bd - 0.25, trimB, s * (W / 2 - 0.05), H - 0.2, zB - 0.025));
     g.add(box(W, 0.12, 0.1, trimB, 0, H - 0.2, -D / 2 + 0.05));
   }
 
   // 입구벽 (+z, 복도와 만나는 벽) — 복도 문 개구부 4.6m
   const sideW = (W - DOOR_W) / 2;
+  // 문 위 벽(유리·일반 공통)은 상인방 프레임 윗면이 아니라 2cm 위에서 시작한다 —
+  // 상인방 밑면(y=DOOR_H)과 문 위 벽 밑면(y=DOOR_H)이 같은 평면에서 z-fighting 하던 문제 제거.
+  const doorTopH = H - DOOR_H - 0.02;
   if (glassFront) {
-    g.add(box(sideW, H, 0.06, mats.glass, -(DOOR_W / 2 + sideW / 2), H / 2, zEnt - 0.03));
-    g.add(box(sideW, H, 0.06, mats.glass, (DOOR_W / 2 + sideW / 2), H / 2, zEnt - 0.03));
-    g.add(box(DOOR_W, H - DOOR_H, 0.06, mats.glass, 0, DOOR_H + (H - DOOR_H) / 2, zEnt - 0.03));
-    // 입구 유리벽 철골 기둥(문 개구부 좌우 틈에만)
+    // 입구 유리 옆패널은 옆 유리벽 안쪽 면(x=±(W/2-0.06))에 닿지 않게 6cm 물린다
+    const sideGl = sideW - 0.06;
+    g.add(box(sideGl, H, 0.06, mats.glass, -(DOOR_W / 2 + sideGl / 2), H / 2, zEnt - 0.03));
+    g.add(box(sideGl, H, 0.06, mats.glass, (DOOR_W / 2 + sideGl / 2), H / 2, zEnt - 0.03));
+    g.add(box(DOOR_W, doorTopH, 0.06, mats.glass, 0, DOOR_H + 0.02 + doorTopH / 2, zEnt - 0.03));
+    // 입구 유리벽 철골 기둥(문 개구부 좌우 틈에만 — 양 끝 모서리 기둥은 옆면 셸이 이미 세운다)
     for (const sx of [-1, 1]) {
       const x0 = sx < 0 ? -W / 2 : DOOR_W / 2, x1 = sx < 0 ? -DOOR_W / 2 : W / 2;
-      for (const x of pavPosts(x0, x1, [], 3.8)) g.add(box(0.12, H, 0.12, pavSteel, x, H / 2, zEnt - 0.07));
-      g.add(box(sideW, 0.1, 0.1, pavSteel, sx * (DOOR_W / 2 + sideW / 2), H - 0.05, zEnt - 0.07));
-      g.add(box(sideW, 0.14, 0.1, pavSteel, sx * (DOOR_W / 2 + sideW / 2), 0.07, zEnt - 0.07));
+      for (const x of pavPosts(x0, x1, [], 3.8)) {
+        if (Math.abs(x) > W / 2 - 0.05) continue;
+        g.add(box(0.12, H, 0.12, pavSteel, x, H / 2, zEnt - 0.07));
+      }
+      // 상·하단 레일은 옆벽 상·하단 레일(안쪽 면 W/2-0.12)에 닿게 여기서 줄여 모서리 겹침을 없앤다
+      const railW = W / 2 - 0.12 - DOOR_W / 2, railX = sx * (DOOR_W / 2 + railW / 2);
+      g.add(box(railW, 0.1, 0.1, pavSteel, railX, H - 0.05, zEnt - 0.07));
+      g.add(box(railW, 0.14, 0.1, pavSteel, railX, 0.07, zEnt - 0.07));
     }
     g.add(box(DOOR_W, 0.1, 0.1, pavSteel, 0, H - 0.05, zEnt - 0.07));
   } else {
     g.add(box(sideW, H, t, fWallMat, -(DOOR_W / 2 + sideW / 2), H / 2, zEnt + t / 2));
     g.add(box(sideW, H, t, fWallMat, (DOOR_W / 2 + sideW / 2), H / 2, zEnt + t / 2));
-    g.add(box(DOOR_W, H - DOOR_H, t, fWallMat, 0, DOOR_H + (H - DOOR_H) / 2, zEnt + t / 2));
+    g.add(box(DOOR_W, doorTopH, t, fWallMat, 0, DOOR_H + 0.02 + doorTopH / 2, zEnt + t / 2));
   }
   if (!slot.outdoor) {
     const frameMat = new THREE.MeshStandardMaterial({ color: fpal.trim || '#b9a887', roughness: 0.7 });
-    g.add(box(0.2, DOOR_H, 0.44, frameMat, -DOOR_W / 2 - 0.1, DOOR_H / 2, zEnt + 0.04));
-    g.add(box(0.2, DOOR_H, 0.44, frameMat, DOOR_W / 2 + 0.1, DOOR_H / 2, zEnt + 0.04));
-    g.add(box(DOOR_W + 0.4, 0.24, 0.44, frameMat, 0, DOOR_H + 0.12, zEnt + 0.04));
+    // 문틀 기둥 안쪽 면을 개구부로 1.5cm 들여(x=±(W/2-0.015)) 입구벽 끝면·복도벽 안쪽 면과 같은 평면을 피한다
+    const jambX = DOOR_W / 2 + 0.1 - 0.015;
+    g.add(box(0.2, DOOR_H, 0.44, frameMat, -jambX, DOOR_H / 2, zEnt + 0.04));
+    g.add(box(0.2, DOOR_H, 0.44, frameMat, jambX, DOOR_H / 2, zEnt + 0.04));
+    g.add(box(DOOR_W + 0.44, 0.24, 0.44, frameMat, 0, DOOR_H + 0.12, zEnt + 0.04));  // 끝면이 복도벽 바깥면(x=±2.50)과 겹치지 않게 2cm 넓힘
     const label = signPlane(slot.name, slot.model, 3.8, 0.72, 0);
     label.position.set(0, DOOR_H + 0.78, zEnt - 0.18);
     label.rotation.y = Math.PI;
@@ -1265,7 +1299,7 @@ function buildSuite(slot, layout, mats, deps) {
     const partMat = new THREE.MeshStandardMaterial({ color: '#f7f5f0', roughness: 0.88 });
     const capMat = new THREE.MeshStandardMaterial({ color: '#d9ddd8', roughness: 0.6 });
     // 중앙 독립 가벽(양옆에 통로 틈을 남긴다)
-    g.add(box(pw, ph, 0.24, partMat, 0, ph / 2, pz));
+    g.add(box(pw, ph - 0.08, 0.24, partMat, 0, 0.08 + (ph - 0.08) / 2, pz));  // 하단 캡(0..0.1) 안에서 시작해 밑면 겹침 제거
     g.add(box(pw + 0.14, 0.1, 0.34, capMat, 0, ph + 0.05, pz));
     g.add(box(pw + 0.2, 0.1, 0.4, capMat, 0, 0.05, pz));
     for (const s of [-1, 1]) g.add(box(0.07, ph - 0.2, 0.3, capMat, s * (pw / 2 - 0.05), ph / 2, pz));
@@ -1291,8 +1325,12 @@ function buildSuite(slot, layout, mats, deps) {
       const sw = b - a, cx = (a + b) / 2;
       g.add(box(sw, H, 0.14, fWallMat, cx, H / 2, pz + 0.08));
       g.add(box(sw, H, 0.14, bWallMat, cx, H / 2, pz - 0.08));
-      g.add(box(sw, 0.14, 0.06, trimF2, cx, 0.07, pz + 0.17));
+      // 경계벽 걸레받이: 옆벽 걸레받이(벽 끝에서 0.06~0.10m)·비밀 문 문틀 기둥(개구부 안쪽 1.5cm)과 겹치지 않게 양 끝을 물린다
+      const ta = a + (Math.abs(a - x0) < 1e-6 ? 0.08 : 0.03);
+      const tb = b - (Math.abs(b - x3) < 1e-6 ? 0.08 : 0.03);
+      if (tb - ta > 0.05) g.add(box(tb - ta, 0.14, 0.06, trimF2, (ta + tb) / 2, 0.07, pz + 0.17));
     }
+    // 문 위 경계벽은 개구부 상단(y=dh)에서 시작한다. 비밀 문 상인방 밑면은 그보다 2cm 위(H+0.14-0.12)라 같은 평면이 아니다.
     const topH = H - dh;
     g.add(box(dw, topH, 0.14, fWallMat, dx, dh + topH / 2, pz + 0.08));
     g.add(box(dw, topH, 0.14, bWallMat, dx, dh + topH / 2, pz - 0.08));
