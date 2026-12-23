@@ -399,15 +399,6 @@ body.locked #scene { cursor: none; }
 
 /* ── v2: HUD 통계·모드·별빛 친구·녹음·퍼즐·스토리북·소원 분수대 ── */
 .hud-right { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
-#hud-stats {
-  display: flex; align-items: center; gap: 8px; pointer-events: none;
-  background: var(--glass); border: 1px solid var(--glass-line);
-  border-radius: 999px; padding: 6px 12px;
-  box-shadow: var(--shadow); font-size: 12px; white-space: nowrap;
-}
-#hud-stats .stat { display: inline-flex; align-items: baseline; gap: 3px; }
-#hud-stats b { color: var(--gold); font-size: 14px; }
-#hud-stats i { opacity: .6; font-style: normal; font-size: 10px; }
 .pill {
   pointer-events: auto; cursor: pointer; font-family: var(--sans);
   font-size: 11px; color: var(--paper); white-space: nowrap;
@@ -565,7 +556,6 @@ body.touch #btn-look { display: none; }
 }
 
 @media (max-width: 760px) {
-  #hud-stats { font-size: 11px; padding: 5px 9px; }
   .pill { font-size: 10px; padding: 6px 8px; }
   #friend-bubble { font-size: 11px; max-width: 64vw; }
   .storybook, .fountain { padding: 22px 16px 18px; }
@@ -576,9 +566,9 @@ body.touch #btn-look { display: none; }
 @media (max-width: 768px) {
   #hud-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
-    gap: 5px 6px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 0;
     padding: max(8px, env(safe-area-inset-top)) 8px 0 8px;
     align-items: center;
   }
@@ -587,29 +577,27 @@ body.touch #btn-look { display: none; }
   .brand-text b { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand-text i { display: none; }
   .hud-right { display: contents; }
-  #hud-stats { grid-column: 2; grid-row: 1; justify-self: end; font-size: 10.5px; padding: 4px 9px; gap: 6px; }
-  #hud-stats b { font-size: 12px; }
-  .hud-pills { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .hud-pills { grid-column: 1 / -1; grid-row: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
   .hud-pills .pill { flex: none; min-width: 0; text-align: center; font-size: 10px; padding: 6px 3px; overflow: hidden; text-overflow: ellipsis; }
   .hud-pills #btn-look { display: none; }
   #zone-badge {
-    position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 100px);
+    position: fixed; left: 8px; top: calc(env(safe-area-inset-top) + 73px);
     max-width: calc(100vw - 156px); padding: 5px 22px 5px 9px; border-radius: 10px; z-index: 12;
   }
   #zone-badge .zone-chev { right: 7px; font-size: 9px; }
   body.map-hidden #banner {
-    top: calc(env(safe-area-inset-top) + 138px); left: 8px; right: auto; transform: none;
+    top: calc(env(safe-area-inset-top) + 111px); left: 8px; right: auto; transform: none;
     text-align: left; max-width: calc(100vw - 160px);
   }
   #zone-badge b { font-size: 11.5px; }
   #zone-badge span { font-size: 8.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #minimap-wrap {
-    position: fixed; top: calc(env(safe-area-inset-top) + 100px); right: 8px;
+    position: fixed; top: calc(env(safe-area-inset-top) + 73px); right: 8px;
     width: 126px; padding: 5px 5px 3px; border-radius: 11px; z-index: 11;
   }
   #minimap { height: 90px; }
   .map-caption { font-size: 7px; padding-top: 2px; }
-  #banner { top: calc(env(safe-area-inset-top) + 224px); max-width: 86vw; padding: 7px 12px; }
+  #banner { top: calc(env(safe-area-inset-top) + 197px); max-width: 86vw; padding: 7px 12px; }
   #hint, #hint-touch, body.touch #hint-touch { display: none !important; }
   #hud-bottom {
     left: 6px; right: 6px; bottom: max(8px, env(safe-area-inset-bottom));

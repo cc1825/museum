@@ -113,11 +113,8 @@ export function createUI({ layout, artworks, progress, living, goToArt, goToZone
 
   function updateHud() {
     const st = progress.state;
-    const nGems = progress.totalGems();
     const nAvail = progress.availableGemsTotal();
     const nStories = (st.stories || []).length + ((living && living.stories) ? living.stories.length : 0);
-    const gc = $('#gem-count'); if (gc) gc.textContent = String(nGems);
-    const sc = $('#stamp-count'); if (sc) sc.textContent = String(nStories);
     const sb = $('#btn-story');
     if (sb) {
       const cnt = sb.querySelector('.hc-count');
