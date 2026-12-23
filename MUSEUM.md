@@ -65,7 +65,7 @@ git push origin main && git push origin main:gh-pages
 
 ### 관찰 퍼즐 · 보석 · 비밀 문 (방탈출 모드)
 - 그림을 누르면 **카메라가 움직이지 않고 지금 서 있는 제자리에서 바로 도슨트**가 열립니다. (시선·위치 그대로)
-- 도슨트의 🔍 **관찰 퍼즐** (어린이 눈높이 객관식) → 정답이면 그 관의 💎 보석 +1, 상단 HUD `💎 n/50` 갱신, 별빛 친구가 축하합니다.
+- 도슨트의 🔍 **관찰 퍼즐** (어린이 눈높이 객관식) → 정답이면 그 관의 💎 보석 +1, 하단 `소원보석 수집북` 배지(`hc-count`, 던질 수 있는 보석 수) 갱신, 별빛 친구가 축하합니다.
 - 앞방 5점을 모두 풀면 경계벽의 보석 소켓 5개가 빛나고 **비밀 문이 1.5초 애니메이션으로 열립니다** → 걸어서 뒷방으로.
   문이 닫혀 있을 때는 문 앞 벽을 통과할 수 없습니다.
 - **🗝️ 방탈출 모드 ↔ 🖼 자유 관람 모드** 토글: 자유 관람에서는 문을 누르면 바로 열립니다(미니맵으로 뒷방 이동도 가능).
@@ -84,7 +84,7 @@ git push origin main && git push origin main:gh-pages
 
 ### 🎙️ 이야기 녹음 · 📖 스토리북 도장
 - 도슨트의 `🎙️ 이야기 녹음`: 제목·메모 + MediaRecorder 녹음(`audio/webm`).
-- `📖 스토리북에 저장하고 도장 받기` → **스토리북 도장** 획득, 상단 HUD `📖 n`, 하단 `📖 스토리북` 모달에서 모아 보기·재생·삭제.
+- `📖 이야기 스탬프북에 저장하고 도장 받기` → **이야기 스탬프 도장** 획득, 하단 `이야기 스탬프북` 배지(`hc-count`)·도장 진하기 갱신, 하단 `📖 이야기 스탬프북` 모달에서 모아 보기·재생·삭제. (상단 `💎 n/50 📖 n` 카운터 칩은 2026-12-23 제거됨)
 - 기기 localStorage 저장(녹음은 용량 제한 있음) + Apps Script가 있으면 시트와 Drive에 저장.
 
 ### 🎞 움직이는 그림 (`living/{작품ID}.mp4`)
@@ -596,3 +596,25 @@ git push origin main && git push origin main:gh-pages
 | 기능 확인 (로컬 Playwright) | **통과** | 비밀 문 5종 타입(`stone-arch`·`brass-velvet`·`hanji-slide`·`prism-color`·`glass-door`) 열림(true, progress 1) · 자유 관람에서 사파이어 비밀 문 열고 W 로 뒷방(`sapphire-b`, local z −1.89) 통과 · `camera.near` 0.12 |
 - 라이브 스크린샷(`/workspace/downloads/zfight_verify/`, 직접 확인): `Z01_sapphire_entrance_IMG0319_live.png`(캡처와 같은 각도 — 톱니 완전히 사라짐)·`Z01b_sapphire_jamb_close_live.png`·`Z02..Z05*_live.png`(루비·에메랄드·자수정·토파즈 입구/문틀 클로즈업)·`Z06..Z09_*_secretdoor_live.png`·`Z10_topaz_partition_live.png`·`Z10b_topaz_glassdoor_live.png`·`Z11_topaz_roof_beams_live.png`·`Z12_rotunda_live.png`·`Z13_rotunda_floor_live.png`·`Z14_sapphire_backview_live.png`.
 - 배포: `2fccae0` → `main`·`gh-pages` 푸시, 라이브 `js/builders.js` 의 `skipPostMax` · `js/main.js` 의 `near 0.12` 서빙 확인.
+
+## 2026-12-23 우상단 카운터 칩(`#hud-stats`) 제거 — 하단 스탬프북·수집북과 중복 정리 (적용됨)
+
+사용자 피드백(노션 `프로젝트 보드` 2026-12-22 14:35, 첨부 `scan1223_notion_pb_museum.jpeg` — 우상단 칩에 노란 형광펜):
+`"위에 정보랑 밑에 정보랑 겹쳐. 위에 칩 없애줘 자리만 차지한다."`
+
+### 원인
+우상단 `💎 0 /50 📖 6` 칩(`#hud-stats`)이 하단 `이야기 스탬프북 6`·`소원보석 수집북 0` 카드와 같은 숫자를 중복 표시. 모바일에선 <=768px 그리드 1행(칩)·2행(필 버튼 줄) 두 줄을 차지해 상단 HUD가 두 줄로 높아졌고, 그만큼 `전체 맵 ON` 칩·미니맵 top(`+100px`)도 내려와 있었다.
+
+### 변경 (`db2c395`)
+- `index.html`: `<div id="hud-stats">`(💎 `#gem-count`/50 · 📖 `#stamp-count`) 삭제. 상단 HUD에는 `.hud-pills` 버튼 줄(`은서 시점`·`별빛 타기`·`방탈출 모드`·`별빛 친구 ON`·`움직이는 그림 ON`·데스크톱 `시선 고정`)과 `전체 맵 ON` 칩·미니맵만 남는다.
+- `js/ui.js` `updateHud()`: 없어진 `#gem-count`·`#stamp-count` 갱신줄(및 미사용 `nGems`) 제거. `#btn-story`·`#btn-wish`의 `.hc-count`·`.sb-stamp`·`has-stamps`/`has-gems`·`hc-bump`·`aria-label` 갱신은 그대로 유지.
+- `css/style.css`: `#hud-stats` 규칙(기본·`max-width:760px`·`max-width:768px`) 삭제. <=768px `#hud-top` 그리드를 1열·1행으로 단순화해 `.hud-pills`가 1행을 차지. 카운터 줄 높이만큼 비워진 만큼 `#zone-badge`·`#minimap-wrap` top `+100px → +73px`, `#banner` `+224px → +197px`, `body.map-hidden #banner` `+138px → +111px`. 데스크톱은 flex 배치 그대로(버튼 줄 옆 `전체 맵 ON` 칩, 그 아래 미니맵).
+- Z-fighting(`4fedce0`)·보행 속도(`84d0c99`) 등 다른 코드는 변경 없음.
+
+### 검증 — `_tests/_verify_hud_chip.py` (모바일 390×844 터치 · 데스크톱 1280×800)
+| 검사 | 결과 | 내용 |
+|---|---|---|
+| `_tests/_verify_hud_chip.py` (로컬) | **42/42** | `#hud-stats`·`#gem-count`·`#stamp-count` DOM 부재, 상단에 💎·📖 카운터 없음 · 모바일 필 5개·데스크톱 6개(시선 고정 포함) 서로 겹침 0 · 필–전체맵 칩–미니맵 겹침 0(모바일 필→전체맵/미니맵 7px, 칩–미니맵 가로 160.2px, 데스크톱 필→미니맵 14px·칩 하단→미니맵 6px) · 방 배너 겹침 0(모바일 배너 top 189 · 미니맵 bottom 184) · 하단 `이야기 스탬프북` 6 · `소원보석 수집북` 0 라벨/숫자 유지·모달 열림/닫힘 · `updateHud()` 반복 호출 안전 · 가로 넘침 0px · 콘솔 에러 0 · 실패 요청 0 |
+| `_tests/_verify_hud_chip.py` (라이브 `cc1825.github.io/museum`, `db2c395`) | **42/42** | 위와 동일(라이브) — 모바일 필 5개(은서 시점·별빛 타기·방탈출 모드·별빛 친구 ON·움직이는 그림 ON)·데스크톱 6개, 스탬프북 6·수집북 0, 콘솔 에러 0 · 실패 요청 0 |
+- 라이브 스크린샷(`/workspace/downloads/hud_chip_verify/`, 직접 확인): `hud_live_mobile_full.png`·`hud_live_mobile_top.png`·`hud_live_mobile_room.png`·`hud_live_mobile_maphidden.png`·`hud_live_desktop_full.png`·`hud_live_desktop_top.png`·`hud_live_desktop_room.png`·`hud_live_desktop_maphidden.png` (로컬은 같은 이름의 `hud_local_*`).
+- 배포: `db2c395` → `main`·`gh-pages` 푸시. 라이브 `index.html`에서 `hud-stats` 없음·`js/ui.js`에서 `gem-count` 없음 확인.
